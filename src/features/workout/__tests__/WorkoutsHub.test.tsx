@@ -16,7 +16,17 @@ import { useWorkout } from '../context/WorkoutContext';
 import { useAuth } from '../../auth/context/AuthContext';
 import { ExerciseDefinition, WorkoutRoutine, WorkoutSession } from '../../../shared/types';
 
-jest.mock('../context/WorkoutContext');
+jest.mock('../services/restTimerFeedback', () => ({
+  RestTimerFeedbackService: {
+    playCompletionFeedback: jest.fn().mockResolvedValue(undefined),
+  },
+}));
+jest.mock('../../communities', () => ({
+  useCommunity: () => ({ memberIds: new Set(['user-1']) }),
+}));
+jest.mock('../context/WorkoutContext', () => ({
+  useWorkout: jest.fn(),
+}));
 jest.mock('../../auth/context/AuthContext');
 jest.mock('lucide-react-native', () => ({
   Flame: () => null,
@@ -99,6 +109,7 @@ describe('Ticket 02: Workouts Hub UI (WorkoutsScreen)', () => {
       registerProfile: jest.fn(),
       loadProfiles: jest.fn(),
       trackPresenceStatus: jest.fn(),
+      setPresenceScope: jest.fn(),
       isLoading: false,
     });
 
@@ -363,6 +374,7 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
       registerProfile: jest.fn(),
       loadProfiles: jest.fn(),
       trackPresenceStatus: jest.fn(),
+      setPresenceScope: jest.fn(),
       isLoading: false,
       ...authOverrides,
     });

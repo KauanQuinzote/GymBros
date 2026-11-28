@@ -46,7 +46,18 @@ jest.mock('../../../shared/services/supabaseClient', () => ({
   supabase: null,
 }));
 
+jest.mock('../services/restTimerFeedback', () => ({
+  RestTimerFeedbackService: {
+    playCompletionFeedback: jest.fn().mockResolvedValue(undefined),
+  },
+}));
+
 jest.mock('../../../shared/services/storage', () => ({
+  DEFAULT_REST_TIMER_SETTINGS: {
+    soundEnabled: true,
+    hapticsEnabled: true,
+    defaultRestDuration: 60,
+  },
   LocalStorageService: {
     getProfiles: jest.fn().mockResolvedValue([
       { id: 'user-1', name: 'Kauan', is_online: true, is_training: false, bro_points: 100, streak_days: 1 },
@@ -61,6 +72,12 @@ jest.mock('../../../shared/services/storage', () => ({
     saveSession: jest.fn().mockResolvedValue(true),
     saveSetLog: jest.fn().mockResolvedValue(true),
     getLastExerciseLog: jest.fn().mockResolvedValue(null),
+    getRestTimerSettings: jest.fn().mockResolvedValue({
+      soundEnabled: true,
+      hapticsEnabled: true,
+      defaultRestDuration: 60,
+    }),
+    saveRestTimerSettings: jest.fn().mockResolvedValue(undefined),
   },
 }));
 

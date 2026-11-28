@@ -25,6 +25,16 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   }),
 }));
 
+jest.mock('../services/restTimerFeedback', () => ({
+  RestTimerFeedbackService: {
+    playCompletionFeedback: jest.fn().mockResolvedValue(undefined),
+  },
+}));
+
+jest.mock('../../communities', () => ({
+  useCommunity: () => ({ memberIds: new Set(['user-1']) }),
+}));
+
 jest.mock('../../../shared/services/notifications', () => ({
   NotificationService: {
     init: jest.fn(),
