@@ -48,6 +48,12 @@ const createWorkoutValue = (
   restTimerSeconds: 60,
   isTimerRunning: false,
   startRestTimer: jest.fn(),
+  restTimerSettings: {
+    soundEnabled: true,
+    hapticsEnabled: true,
+    defaultRestDuration: 60,
+  },
+  updateRestTimerSettings: jest.fn().mockResolvedValue(undefined),
   addRoutine,
   addExerciseToRoutine,
   getLastExerciseLog: jest.fn().mockResolvedValue(null),

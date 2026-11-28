@@ -5,12 +5,46 @@ const PROFILES_KEY = '@mybroth_profiles';
 const SESSIONS_KEY = '@mybroth_sessions';
 const SETS_KEY = '@mybroth_sets';
 const ROUTINES_KEY = '@mybroth_routines';
+const REST_TIMER_SETTINGS_KEY = '@gymbros_rest_timer_settings';
+
+export interface RestTimerSettings {
+  soundEnabled: boolean;
+  hapticsEnabled: boolean;
+  defaultRestDuration: number;
+}
+
+export const DEFAULT_REST_TIMER_SETTINGS: RestTimerSettings = {
+  soundEnabled: true,
+  hapticsEnabled: true,
+  defaultRestDuration: 60,
+};
 
 export const DEFAULT_PROFILES: BroProfile[] = [];
 
 export const DEFAULT_ROUTINES: WorkoutRoutine[] = [];
 
 export const LocalStorageService = {
+  async getRestTimerSettings(): Promise<RestTimerSettings> {
+    try {
+      const data = await AsyncStorage.getItem(REST_TIMER_SETTINGS_KEY);
+      if (!data) return DEFAULT_REST_TIMER_SETTINGS;
+
+      const parsed = JSON.parse(data) as Partial<RestTimerSettings>;
+      return {
+        soundEnabled: parsed.soundEnabled ?? DEFAULT_REST_TIMER_SETTINGS.soundEnabled,
+        hapticsEnabled: parsed.hapticsEnabled ?? DEFAULT_REST_TIMER_SETTINGS.hapticsEnabled,
+        defaultRestDuration:
+          parsed.defaultRestDuration ?? DEFAULT_REST_TIMER_SETTINGS.defaultRestDuration,
+      };
+    } catch {
+      return DEFAULT_REST_TIMER_SETTINGS;
+    }
+  },
+
+  async saveRestTimerSettings(settings: RestTimerSettings): Promise<void> {
+    await AsyncStorage.setItem(REST_TIMER_SETTINGS_KEY, JSON.stringify(settings));
+  },
+
   async getProfiles(): Promise<BroProfile[]> {
     try {
       const data = await AsyncStorage.getItem(PROFILES_KEY);

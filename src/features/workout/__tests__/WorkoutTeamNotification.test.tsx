@@ -10,16 +10,32 @@ import { WorkoutRoutine } from '../../../shared/types';
 
 jest.mock('../../auth/context/AuthContext');
 jest.mock('../../../shared/services/notifications');
+jest.mock('../services/restTimerFeedback', () => ({
+  RestTimerFeedbackService: {
+    playCompletionFeedback: jest.fn().mockResolvedValue(undefined),
+  },
+}));
 jest.mock('../../../shared/services/supabaseClient', () => ({
   isSupabaseConfigured: false,
   supabase: null,
 }));
 jest.mock('../../../shared/services/storage', () => ({
+  DEFAULT_REST_TIMER_SETTINGS: {
+    soundEnabled: true,
+    hapticsEnabled: true,
+    defaultRestDuration: 60,
+  },
   LocalStorageService: {
     getRoutines: jest.fn().mockResolvedValue([]),
     saveSession: jest.fn().mockResolvedValue(true),
     saveSetLog: jest.fn().mockResolvedValue(true),
     getLastExerciseLog: jest.fn().mockResolvedValue(null),
+    getRestTimerSettings: jest.fn().mockResolvedValue({
+      soundEnabled: true,
+      hapticsEnabled: true,
+      defaultRestDuration: 60,
+    }),
+    saveRestTimerSettings: jest.fn().mockResolvedValue(undefined),
   },
 }));
 
