@@ -8,7 +8,9 @@ import { useAuth, BroPresenceState } from '../../../auth/context/AuthContext';
 import { useWorkout } from '../../../workout/context/WorkoutContext';
 
 jest.mock('../../../auth/context/AuthContext');
-jest.mock('../../../workout/context/WorkoutContext');
+jest.mock('../../../workout/context/WorkoutContext', () => ({
+  useWorkout: jest.fn(),
+}));
 jest.mock('lucide-react-native', () => ({
   Activity: () => null,
   Dumbbell: () => null,
