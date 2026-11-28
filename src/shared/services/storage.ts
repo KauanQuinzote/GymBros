@@ -40,7 +40,7 @@ export const LocalStorageService = {
       const data = await AsyncStorage.getItem(ROUTINES_KEY);
       if (!data) {
         await AsyncStorage.setItem(ROUTINES_KEY, JSON.stringify(DEFAULT_ROUTINES));
-        return DEFAULT_ROUTINES;
+        return [...DEFAULT_ROUTINES];
       }
       const allRoutines: WorkoutRoutine[] = JSON.parse(data);
       // Remove todas as rotinas legadas sem o campo created_by
@@ -53,7 +53,7 @@ export const LocalStorageService = {
       }
       return validRoutines;
     } catch {
-      return DEFAULT_ROUTINES;
+      return [...DEFAULT_ROUTINES];
     }
   },
 
@@ -63,8 +63,7 @@ export const LocalStorageService = {
 
   async addRoutine(routine: WorkoutRoutine): Promise<void> {
     const routines = await this.getRoutines();
-    routines.push(routine);
-    await this.saveRoutines(routines);
+    await this.saveRoutines([...routines, routine]);
   },
 
   async updateRoutine(routine: WorkoutRoutine): Promise<void> {
@@ -74,6 +73,12 @@ export const LocalStorageService = {
       routines[idx] = routine;
       await this.saveRoutines(routines);
     }
+  },
+
+  async deleteRoutine(routineId: string): Promise<void> {
+    const routines = await this.getRoutines();
+    const filtered = routines.filter((r) => r.id !== routineId);
+    await this.saveRoutines(filtered);
   },
 
   async getSessions(): Promise<WorkoutSession[]> {

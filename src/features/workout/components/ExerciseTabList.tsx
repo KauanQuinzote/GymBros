@@ -1,6 +1,8 @@
 import React from 'react';
 import { ScrollView, TouchableOpacity, View, Text } from 'react-native';
+import { Check } from 'lucide-react-native';
 import { ExerciseDefinition, WorkoutSetLog } from '../../../shared/types';
+import { computeExerciseProgress } from '../utils/workoutFormatters';
 
 interface ExerciseTabListProps {
   exercises: ExerciseDefinition[];
@@ -16,30 +18,39 @@ export const ExerciseTabList: React.FC<ExerciseTabListProps> = ({
   onSelectExercise,
 }) => {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-5 my-3">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-4 md:px-6 my-4">
       {exercises.map((ex, idx) => {
         const isCurrent = idx === activeExerciseIndex;
-        const completedSetsCount = currentSetLogs.filter((l) => l.exercise_name === ex.name).length;
-        const exTargetSets = ex.defaultSets || 4;
-        const isDone = completedSetsCount >= exTargetSets;
+        const { completed, target, isDone } = computeExerciseProgress(
+          currentSetLogs,
+          ex.name,
+          ex.defaultSets || 4
+        );
 
         return (
           <TouchableOpacity
             key={ex.id || idx}
-            className={`flex-row items-center px-3.5 py-2.5 rounded-xl mr-2.5 border gap-1.5 ${
-              isCurrent ? 'bg-blue-600 border-blue-500' : 'bg-slate-900 border-slate-800'
+            accessibilityRole="button"
+            className={`min-h-[44px] flex-row items-center px-4 rounded-2xl mr-2 border gap-2 transition-all duration-300 ${
+              isCurrent ? 'bg-blue-600 border-blue-500' : 'bg-slate-900 hover:bg-slate-800 border-slate-800'
             }`}
             onPress={() => onSelectExercise(idx)}
             activeOpacity={0.8}
           >
-            <Text className={`text-xs ${isCurrent ? 'text-white font-bold' : 'text-slate-400 font-semibold'}`}>
+            <Text className={`text-xs ${isCurrent ? 'text-white font-bold' : 'text-slate-300 font-semibold'}`}>
               {idx + 1}. {ex.name}
             </Text>
-            {completedSetsCount > 0 && (
-              <View className={`${isDone ? 'bg-emerald-500' : 'bg-blue-600'} px-1.5 py-0.5 rounded-full justify-center items-center`}>
-                <Text className="text-white text-[10px] font-bold">{completedSetsCount}/{exTargetSets}</Text>
-              </View>
-            )}
+
+            <View
+              className={`flex-row items-center px-2 py-0.5 rounded-full gap-1 ${
+                isDone ? 'bg-emerald-500' : isCurrent ? 'bg-blue-500' : 'bg-slate-800'
+              }`}
+            >
+              {isDone && <Check className="text-white" size={11} />}
+              <Text className="text-white text-[11px] font-bold tabular-nums">
+                {completed}/{target}
+              </Text>
+            </View>
           </TouchableOpacity>
         );
       })}

@@ -1,80 +1,93 @@
 import React from 'react';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
-import { Plus, CheckCircle2 } from 'lucide-react-native';
+import * as Haptics from 'expo-haptics';
+import { Plus, Minus, CheckCircle2 } from 'lucide-react-native';
 import { ExerciseDefinition } from '../../../shared/types';
+import { stepReps, stepWeightKg } from '../utils/workoutFormatters';
 
-interface SetRegisterFormProps {
+export interface SetRegisterFormProps {
   currentExercise: ExerciseDefinition;
   currentSetsCount: number;
   weightKg: string;
   reps: string;
   onChangeWeight: (value: string) => void;
   onChangeReps: (value: string) => void;
+  onStepWeight?: (delta: number) => void;
+  onStepReps?: (delta: number) => void;
   onAddSet: () => void;
   onNextExercise?: () => void;
   hasNextExercise: boolean;
 }
 
-export const SetRegisterForm: React.FC<SetRegisterFormProps> = ({
-  currentExercise,
-  currentSetsCount,
-  weightKg,
-  reps,
-  onChangeWeight,
-  onChangeReps,
-  onAddSet,
-  onNextExercise,
-  hasNextExercise,
-}) => {
-  const isCompleted = currentSetsCount >= (currentExercise.defaultSets || 4);
+interface StepperFieldProps {
+  label: string; value: string; inputLabel: string; decLabel: string; incLabel: string;
+  onChangeText: (v: string) => void; onDec: () => void; onInc: () => void;
+}
 
-  if (isCompleted) {
+const StepperField: React.FC<StepperFieldProps> = ({
+  label, value, inputLabel, decLabel, incLabel, onChangeText, onDec, onInc,
+}) => (
+  <View>
+    <Text className="text-slate-400 text-xs font-semibold mb-2">{label}</Text>
+    <View className="flex-row items-center gap-2">
+      <TouchableOpacity accessibilityLabel={decLabel} className="bg-slate-800 hover:bg-slate-700 min-h-[44px] min-w-[44px] rounded-xl items-center justify-center transition-all duration-300" onPress={onDec}>
+        <Minus className="text-slate-50" size={16} />
+      </TouchableOpacity>
+      <TextInput accessibilityLabel={inputLabel} className="flex-1 min-w-0 bg-slate-900 text-white rounded-xl min-h-[44px] px-2 text-lg font-bold text-center border border-slate-800 tabular-nums" keyboardType="numeric" value={value} onChangeText={onChangeText} />
+      <TouchableOpacity accessibilityLabel={incLabel} className="bg-slate-800 hover:bg-slate-700 min-h-[44px] min-w-[44px] rounded-xl items-center justify-center transition-all duration-300" onPress={onInc}>
+        <Plus className="text-slate-50" size={16} />
+      </TouchableOpacity>
+    </View>
+  </View>
+);
+
+export const SetRegisterForm: React.FC<SetRegisterFormProps> = ({
+  currentExercise, currentSetsCount, weightKg, reps,
+  onChangeWeight, onChangeReps, onStepWeight, onStepReps,
+  onAddSet, onNextExercise, hasNextExercise,
+}) => {
+  const targetSets = currentExercise.defaultSets || 4;
+  const handleLogSet = () => {
+    try { Promise.resolve(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => {}); } catch {}
+    onAddSet();
+  };
+  const adjustWeight = (d: number) => (onStepWeight ? onStepWeight(d) : onChangeWeight(stepWeightKg(weightKg, d)));
+  const adjustReps = (d: number) => (onStepReps ? onStepReps(d) : onChangeReps(stepReps(reps, d)));
+
+  if (currentSetsCount >= targetSets) {
     return (
       <View className="bg-emerald-500/10 rounded-2xl p-4 border border-emerald-500/30 items-center">
         <CheckCircle2 className="text-emerald-400" size={24} />
         <Text className="text-emerald-400 font-bold text-sm mt-1">Exercício Concluído!</Text>
-        <Text className="text-slate-400 text-xs mt-0.5">Todas as {currentExercise.defaultSets} séries programadas foram executadas.</Text>
-
-        {hasNextExercise && onNextExercise && (
-          <TouchableOpacity className="bg-blue-600 px-4 py-2.5 rounded-xl mt-3" onPress={onNextExercise} activeOpacity={0.8}>
-            <Text className="text-white font-bold text-xs">IR PARA O PRÓXIMO EXERCÍCIO</Text>
+        <Text className="text-slate-400 text-xs mt-0.5 text-center tabular-nums">
+          Todas as {targetSets} séries programadas foram executadas.
+        </Text>
+        <View className="flex-row gap-2 mt-4 w-full">
+          <TouchableOpacity className="flex-1 bg-slate-800 hover:bg-slate-700 min-h-[44px] px-2 rounded-xl items-center justify-center transition-all duration-300" onPress={handleLogSet} activeOpacity={0.8}>
+            <Text className="text-slate-50 font-bold text-xs text-center">Série Extra (+10 pts)</Text>
           </TouchableOpacity>
-        )}
+          {hasNextExercise && onNextExercise && (
+            <TouchableOpacity className="flex-1 bg-blue-600 hover:bg-blue-500 min-h-[44px] px-2 rounded-xl items-center justify-center transition-all duration-300" onPress={onNextExercise} activeOpacity={0.8}>
+              <Text className="text-white font-bold text-xs text-center">Próximo Exercício</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
     );
   }
 
   return (
     <View className="bg-slate-950 rounded-2xl p-4 border border-slate-800">
-      <Text className="text-slate-50 text-sm font-bold mb-3">
-        Registrar Série #{currentSetsCount + 1} de {currentExercise.defaultSets}
+      <Text className="text-slate-50 text-sm font-bold mb-4 tabular-nums">
+        Série #{currentSetsCount + 1} de {targetSets}
       </Text>
-
-      <View className="flex-row gap-3 mb-3.5">
-        <View className="flex-1">
-          <Text className="text-slate-400 text-xs font-semibold mb-1.5">Carga (KG)</Text>
-          <TextInput
-            className="bg-slate-900 text-white rounded-xl px-3 py-2.5 text-lg font-bold text-center border border-slate-800"
-            keyboardType="numeric"
-            value={weightKg}
-            onChangeText={onChangeWeight}
-          />
-        </View>
-
-        <View className="flex-1">
-          <Text className="text-slate-400 text-xs font-semibold mb-1.5">Repetições</Text>
-          <TextInput
-            className="bg-slate-900 text-white rounded-xl px-3 py-2.5 text-lg font-bold text-center border border-slate-800"
-            keyboardType="numeric"
-            value={reps}
-            onChangeText={onChangeReps}
-          />
-        </View>
+      <View className="gap-4 mb-4">
+        <StepperField label="Carga (kg)" value={weightKg} inputLabel="Carga em kg" decLabel="Diminuir carga" incLabel="Aumentar carga" onChangeText={onChangeWeight} onDec={() => adjustWeight(-2.5)} onInc={() => adjustWeight(2.5)} />
+        <StepperField label="Repetições" value={reps} inputLabel="Repetições" decLabel="Diminuir repetições" incLabel="Aumentar repetições" onChangeText={onChangeReps} onDec={() => adjustReps(-1)} onInc={() => adjustReps(1)} />
       </View>
-
-      <TouchableOpacity className="flex-row bg-blue-600 py-3.5 rounded-xl justify-center items-center gap-2" onPress={onAddSet} activeOpacity={0.8}>
+      <TouchableOpacity className="flex-row bg-blue-600 hover:bg-blue-500 min-h-[44px] rounded-2xl justify-center items-center gap-2 transition-all duration-300" onPress={handleLogSet} activeOpacity={0.8}>
         <Plus className="text-white" size={18} />
-        <Text className="text-white font-bold text-sm">CONCLUIR SÉRIE (+10 pts)</Text>
+        <Text className="text-white font-bold text-sm">Concluir Série (+10 pts)</Text>
       </TouchableOpacity>
     </View>
   );

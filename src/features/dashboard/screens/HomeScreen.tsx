@@ -10,14 +10,12 @@ import { QuickRoutinesList } from '../components/QuickRoutinesList';
 
 interface HomeScreenProps {
   onNavigateToWorkout: () => void;
-  onNavigateToRoutines: () => void;
   onNavigateToHistory: () => void;
   onNavigateToChilling?: () => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToWorkout,
-  onNavigateToRoutines,
   onNavigateToChilling,
 }) => {
   const { activeProfile, profiles } = useAuth();
@@ -36,7 +34,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <LeaderboardCard profiles={profiles} activeProfile={activeProfile} />
         <QuickRoutinesList
           routines={routines}
-          onSeeAll={onNavigateToRoutines}
+          onSeeAll={onNavigateToWorkout}
           onStartRoutine={async (routine) => {
             await startWorkout(routine);
             onNavigateToWorkout();
