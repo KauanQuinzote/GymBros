@@ -36,6 +36,8 @@ interface AuthContextType {
   registerProfile: (data: Omit<BroProfile, 'id' | 'bro_points' | 'streak'>) => Promise<BroProfile>;
   loadProfiles: () => Promise<void>;
   trackPresenceStatus: (status: PartnerPresenceStatus, extra?: Partial<BroPresenceState>) => Promise<void>;
+  /** Define a comunidade cujo canal de presenca deve ser usado (null = canal global legado). */
+  setPresenceScope: (communityId: string | null) => void;
   isLoading: boolean;
 }
 
@@ -47,6 +49,10 @@ const generateUUID = (): string => {
   });
 };
 
+/** Canal de presenca isolado por comunidade (ADR 006). */
+export const getPresenceChannelName = (communityId: string | null): string =>
+  communityId ? `presence:community:${communityId}` : 'bro_presence';
+
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -57,35 +63,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [onlineBros, setOnlineBros] = useState<BroPresenceState[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [presenceScope, setPresenceScope] = useState<string | null>(null);
   const presenceChannelRef = useRef<any>(null);
-  
+
+  // Preserva o último status ao trocar de comunidade.
+  const lastTrackedRef = useRef<{
+    status: PartnerPresenceStatus;
+    extra: Partial<BroPresenceState>;
+  } | null>(null);
+
+  const presenceScopeRef = useRef<string | null>(null);
+  presenceScopeRef.current = presenceScope;
+
+  // Recupera e acompanha a sessão do Supabase Auth.
   useEffect(() => {
-  if (!supabase) return;
+    if (!supabase) return;
 
-  let mounted = true;
+    let mounted = true;
 
-  supabase.auth.getSession().then(({ data, error }) => {
-    if (error) {
-      console.warn('Erro ao recuperar sessão:', error.message);
-      return;
-    }
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.warn('Erro ao recuperar sessão:', error.message);
+        return;
+      }
 
-    if (mounted) {
-      setAuthUserId(data.session?.user.id ?? null);
-    }
-  });
+      if (mounted) {
+        setAuthUserId(data.session?.user.id ?? null);
+      }
+    });
 
-  const {
-    data: { subscription },
-  } = supabase.auth.onAuthStateChange((_event, session) => {
-    setAuthUserId(session?.user.id ?? null);
-  });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (mounted) {
+        setAuthUserId(session?.user.id ?? null);
+      }
+    });
 
-  return () => {
-    mounted = false;
-    subscription.unsubscribe();
-  };
-}, []);
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
 
   useEffect(() => {
     loadProfiles();
@@ -149,9 +169,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     let presenceChannel: any = null;
+    const subscribedScope = presenceScope;
+    // Presencas do canal anterior nao pertencem a nova comunidade
+    setOnlineBros([]);
 
     if (isSupabaseConfigured && supabase) {
-      presenceChannel = supabase.channel('bro_presence');
+      presenceChannel = supabase.channel(getPresenceChannelName(presenceScope));
       presenceChannelRef.current = presenceChannel;
 
       presenceChannel
@@ -194,10 +217,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
         .subscribe(async (status: string) => {
           if (status === 'SUBSCRIBED') {
+            const last = lastTrackedRef.current;
             const trackPayload = {
               user_id: activeProfile.id,
               user_name: activeProfile.name,
-              status: 'ONLINE',
+              ...(last?.extra ?? {}),
+              status: last?.status ?? 'ONLINE',
               updated_at: new Date().toISOString(),
             };
 
@@ -219,7 +244,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       if (presenceChannel && supabase) {
-        if (activeProfile && supabase.functions) {
+        // Troca de comunidade nao e saida do app: nao registra OFFLINE nesse caso
+        const isScopeSwitch = presenceScopeRef.current !== subscribedScope;
+        if (activeProfile && supabase.functions && !isScopeSwitch) {
           supabase.functions.invoke('presence-logger', {
             body: {
               user_id: activeProfile.id,
@@ -234,13 +261,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         presenceChannelRef.current = null;
       }
     };
-  }, [activeProfile, partnerProfile]);
+  }, [activeProfile, partnerProfile, presenceScope]);
 
   const trackPresenceStatus = async (
     status: PartnerPresenceStatus,
     extra: Partial<BroPresenceState> = {}
   ) => {
-    if (!activeProfile || !presenceChannelRef.current) return;
+    if (!activeProfile) return;
+    lastTrackedRef.current = { status, extra };
+    if (!presenceChannelRef.current) return;
     try {
       const payload = {
         user_id: activeProfile.id,
@@ -325,6 +354,7 @@ const signOutAccount = async (): Promise<void> => {
 
   const logout = () => {
     setActiveProfile(null);
+    lastTrackedRef.current = null;
     setIsPartnerOnline(false);
     setPartnerStatus('OFFLINE');
     setOnlineBros([]);
@@ -442,6 +472,7 @@ const signOutAccount = async (): Promise<void> => {
         registerProfile,
         loadProfiles,
         trackPresenceStatus,
+        setPresenceScope,
         isLoading,
       }}
     >

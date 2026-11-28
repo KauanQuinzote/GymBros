@@ -75,12 +75,11 @@ describe('Chilling Components Unit Tests', () => {
       registerProfile: jest.fn(),
       loadProfiles: jest.fn(),
       trackPresenceStatus: jest.fn(),
-
       authUserId: null,
       signInWithEmail: jest.fn().mockResolvedValue(undefined),
       signUpWithEmail: jest.fn().mockResolvedValue(undefined),
       signOutAccount: jest.fn().mockResolvedValue(undefined),
-
+      setPresenceScope: jest.fn(),
       isLoading: false,
     });
 
