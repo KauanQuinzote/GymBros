@@ -30,6 +30,7 @@ jest.mock('../../../shared/services/storage', () => ({
   LocalStorageService: {
     getRestTimerSettings: jest.fn(),
     saveRestTimerSettings: jest.fn(),
+    saveSession: jest.fn().mockResolvedValue(undefined),
     getRoutines: jest.fn().mockResolvedValue([]),
     getLastExerciseLog: jest.fn().mockResolvedValue(null),
   },
@@ -101,5 +102,71 @@ describe('WorkoutContext - rest timer feedback', () => {
     });
 
     expect(RestTimerFeedbackService.playCompletionFeedback).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops the rest timer immediately when the workout is finished', async () => {
+    let finishSavingSession!: () => void;
+    mockedUseAuth.mockReturnValue({
+      activeProfile: {
+        id: 'profile-1',
+        name: 'Kauan',
+        initials: 'K',
+        avatar_color: '#0A84FF',
+        pin_code: '1234',
+        bro_points: 100,
+        streak: 1,
+      },
+      partnerProfile: null,
+      profiles: [],
+      isPartnerOnline: false,
+      partnerStatus: 'OFFLINE',
+      onlineBros: [],
+      loginWithPin: jest.fn(),
+      logout: jest.fn(),
+      addBroPoints: jest.fn().mockResolvedValue(undefined),
+      incrementStreak: jest.fn().mockResolvedValue(undefined),
+      registerProfile: jest.fn(),
+      loadProfiles: jest.fn(),
+      trackPresenceStatus: jest.fn().mockResolvedValue(undefined),
+      isLoading: false,
+    });
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <WorkoutProvider>{children}</WorkoutProvider>
+    );
+    const { result } = renderHook(() => useWorkout(), { wrapper });
+    await act(async () => {});
+
+    await act(async () => {
+      await result.current.startWorkout({
+        id: 'routine-1',
+        title: 'Treino de peito',
+        target_muscle: 'Peito',
+        exercises: [],
+      });
+    });
+    act(() => result.current.startRestTimer(1));
+    jest.mocked(LocalStorageService.saveSession).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishSavingSession = resolve;
+        }),
+    );
+
+    let finishWorkout!: Promise<{ broPointsEarned: number }>;
+    act(() => {
+      finishWorkout = result.current.finishWorkout();
+    });
+
+    expect(result.current.isTimerRunning).toBe(false);
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(RestTimerFeedbackService.playCompletionFeedback).not.toHaveBeenCalled();
+
+    await act(async () => {
+      finishSavingSession();
+      await finishWorkout;
+    });
   });
 });

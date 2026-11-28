@@ -113,6 +113,12 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsTimerRunning(true);
   };
 
+  const stopRestTimer = () => {
+    timerCompletedRef.current = true;
+    setIsTimerRunning(false);
+    setRestTimerSeconds(restTimerSettings.defaultRestDuration);
+  };
+
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
@@ -301,6 +307,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const finishWorkout = async (): Promise<{ broPointsEarned: number }> => {
     if (!activeSession) return { broPointsEarned: 0 };
 
+    stopRestTimer();
+
     const totalEarned = activeSession.bro_points_earned + 100;
     const completedSession: WorkoutSession = {
       ...activeSession,
@@ -326,6 +334,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const cancelWorkout = async () => {
+    stopRestTimer();
+
     if (activeSession && isSupabaseConfigured && supabase) {
       await supabase.from('workout_sessions').update({ status: 'cancelled' }).eq('id', activeSession.id);
     }
