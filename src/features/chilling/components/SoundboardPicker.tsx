@@ -8,7 +8,7 @@ import {
 } from '../data/soundboardData';
 import { useChilling } from '../context/ChillingContext';
 import { AudioService } from '../services/audioService';
-import { Volume2, Music, Send, Link as LinkIcon, Search, Play } from 'lucide-react-native';
+import { Volume2, Music, Send, Link as LinkIcon, Search, Play, Pause } from 'lucide-react-native';
 
 interface SoundboardPickerProps {
   selectedRecipientId?: string | null;
@@ -23,6 +23,7 @@ export const SoundboardPicker: React.FC<SoundboardPickerProps> = ({
   const [customUrl, setCustomUrl] = useState('');
   const [customText, setCustomText] = useState('');
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [activePreviewId, setActivePreviewId] = useState<string | null>(null);
 
   const filteredMemes = MEME_SOUNDBOARD.filter((meme) => {
     const matchesCategory =
@@ -36,18 +37,34 @@ export const SoundboardPicker: React.FC<SoundboardPickerProps> = ({
     setSendingId(item.id);
     const textToSend = item.name || item.title || item.nudge_text || 'Áudio Meme!';
     const audioUrlToSend = item.url || item.audio_url || '';
+    await stopPreview();
     await sendNudge(textToSend, item.category || 'pesado', audioUrlToSend, selectedRecipientId);
     setSendingId(null);
   };
 
-  const handlePreviewLocal = (item: SoundboardMemeItem) => {
-    AudioService.playUrl(item.url, item.name);
+  const stopPreview = async () => {
+    if (!activePreviewId) return;
+    await AudioService.stop();
+    setActivePreviewId(null);
+  };
+
+  const handlePreviewLocal = async (item: SoundboardMemeItem) => {
+    if (activePreviewId === item.id) {
+      await stopPreview();
+      return;
+    }
+
+    setActivePreviewId(item.id);
+    await AudioService.playUrl(item.url, item.name, () => {
+      setActivePreviewId((currentId) => (currentId === item.id ? null : currentId));
+    });
   };
 
   const handleSendCustomUrl = async () => {
     if (!customUrl.trim()) return;
     const textToSend = customText.trim() || 'Provocação em Áudio Customizada!';
     setSendingId('custom');
+    await stopPreview();
     await sendNudge(textToSend, 'pesado', customUrl.trim(), selectedRecipientId);
     setCustomUrl('');
     setCustomText('');
@@ -112,6 +129,7 @@ export const SoundboardPicker: React.FC<SoundboardPickerProps> = ({
       <View className="flex-row flex-wrap justify-between gap-y-2.5 mb-5">
         {filteredMemes.map((meme) => {
           const isSending = sendingId === meme.id;
+          const isPreviewing = activePreviewId === meme.id;
           const displayName = meme.name || meme.title || meme.id;
           return (
             <View
@@ -126,6 +144,8 @@ export const SoundboardPicker: React.FC<SoundboardPickerProps> = ({
                 className="flex-1 mr-2"
                 onPress={() => handleSendMeme(meme)}
                 disabled={isSending}
+                accessibilityRole="button"
+                accessibilityLabel={`Enviar ${displayName}`}
                 activeOpacity={0.7}
               >
                 <Text className="text-slate-100 font-bold text-xs" numberOfLines={2}>
@@ -140,9 +160,15 @@ export const SoundboardPicker: React.FC<SoundboardPickerProps> = ({
               <TouchableOpacity
                 className="w-7 h-7 rounded-lg bg-slate-900 border border-slate-800 justify-center items-center"
                 onPress={() => handlePreviewLocal(meme)}
+                accessibilityRole="button"
+                accessibilityLabel={`${isPreviewing ? 'Parar' : 'Ouvir'} preview de ${displayName}`}
                 activeOpacity={0.7}
               >
-                <Play className="text-slate-400" size={12} />
+                {isPreviewing ? (
+                  <Pause className="text-slate-400" size={12} />
+                ) : (
+                  <Play className="text-slate-400" size={12} />
+                )}
               </TouchableOpacity>
             </View>
           );
