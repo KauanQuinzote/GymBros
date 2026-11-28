@@ -67,6 +67,7 @@ describe('WorkoutContext - rest timer feedback', () => {
       registerProfile: jest.fn(),
       loadProfiles: jest.fn(),
       trackPresenceStatus: jest.fn(),
+      setPresenceScope: jest.fn(),
       isLoading: false,
     });
   });
@@ -128,6 +129,7 @@ describe('WorkoutContext - rest timer feedback', () => {
       registerProfile: jest.fn(),
       loadProfiles: jest.fn(),
       trackPresenceStatus: jest.fn().mockResolvedValue(undefined),
+      setPresenceScope: jest.fn(),
       isLoading: false,
     });
 
