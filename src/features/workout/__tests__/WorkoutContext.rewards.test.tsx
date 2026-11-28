@@ -23,9 +23,26 @@ jest.mock('../../../shared/services/notifications', () => ({
   },
 }));
 
+jest.mock('../services/restTimerFeedback', () => ({
+  RestTimerFeedbackService: {
+    playCompletionFeedback: jest.fn().mockResolvedValue(undefined),
+  },
+}));
+
 jest.mock('../../../shared/services/storage', () => ({
+  DEFAULT_REST_TIMER_SETTINGS: {
+    soundEnabled: true,
+    hapticsEnabled: true,
+    defaultRestDuration: 60,
+  },
   LocalStorageService: {
     getRoutines: jest.fn().mockResolvedValue([]),
+    getRestTimerSettings: jest.fn().mockResolvedValue({
+      soundEnabled: true,
+      hapticsEnabled: true,
+      defaultRestDuration: 60,
+    }),
+    saveRestTimerSettings: jest.fn().mockResolvedValue(undefined),
     saveSession: jest.fn().mockResolvedValue(undefined),
     saveSetLog: jest.fn().mockResolvedValue(undefined),
     getLastExerciseLog: jest.fn().mockResolvedValue(null),
@@ -78,6 +95,7 @@ describe('WorkoutContext - pontuação do treino', () => {
       registerProfile: jest.fn().mockResolvedValue(profile),
       loadProfiles: jest.fn().mockResolvedValue(undefined),
       trackPresenceStatus: jest.fn().mockResolvedValue(undefined),
+      setPresenceScope: jest.fn(),
       isLoading: false,
     });
   });

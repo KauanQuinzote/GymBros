@@ -9,7 +9,9 @@ import { useWorkout } from '../../../workout/context/WorkoutContext';
 import { useCommunity } from '../../../communities';
 
 jest.mock('../../../auth/context/AuthContext');
-jest.mock('../../../workout/context/WorkoutContext');
+jest.mock('../../../workout/context/WorkoutContext', () => ({
+  useWorkout: jest.fn(),
+}));
 jest.mock('../../../communities', () => ({
   useCommunity: jest.fn(),
   scopeToCommunity: jest.requireActual('../../../communities/domain/scopeToCommunity').scopeToCommunity,

@@ -73,6 +73,12 @@ describe('ActiveWorkoutScreen - registro de série', () => {
       restTimerSeconds: 60,
       isTimerRunning: false,
       startRestTimer: jest.fn(),
+      restTimerSettings: {
+        soundEnabled: true,
+        hapticsEnabled: true,
+        defaultRestDuration: 60,
+      },
+      updateRestTimerSettings: jest.fn().mockResolvedValue(undefined),
       addRoutine: jest.fn().mockResolvedValue(routine),
       addExerciseToRoutine: jest.fn().mockResolvedValue(undefined),
       getLastExerciseLog,

@@ -23,12 +23,29 @@ jest.mock('../../../shared/services/notifications', () => ({
   },
 }));
 
+jest.mock('../services/restTimerFeedback', () => ({
+  RestTimerFeedbackService: {
+    playCompletionFeedback: jest.fn().mockResolvedValue(undefined),
+  },
+}));
+
 jest.mock('../../../shared/services/storage', () => ({
+  DEFAULT_REST_TIMER_SETTINGS: {
+    soundEnabled: true,
+    hapticsEnabled: true,
+    defaultRestDuration: 60,
+  },
   LocalStorageService: {
     getRoutines: jest.fn().mockResolvedValue([]),
     addRoutine: jest.fn().mockResolvedValue(undefined),
     updateRoutine: jest.fn().mockResolvedValue(undefined),
     getLastExerciseLog: jest.fn().mockResolvedValue(null),
+    getRestTimerSettings: jest.fn().mockResolvedValue({
+      soundEnabled: true,
+      hapticsEnabled: true,
+      defaultRestDuration: 60,
+    }),
+    saveRestTimerSettings: jest.fn().mockResolvedValue(undefined),
   },
 }));
 

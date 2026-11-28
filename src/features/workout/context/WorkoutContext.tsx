@@ -1,9 +1,14 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { WorkoutRoutine, WorkoutSession, WorkoutSetLog, ExerciseDefinition } from '../../../shared/types';
-import { LocalStorageService } from '../../../shared/services/storage';
+import {
+  DEFAULT_REST_TIMER_SETTINGS,
+  LocalStorageService,
+  RestTimerSettings,
+} from '../../../shared/services/storage';
 import { supabase, isSupabaseConfigured } from '../../../shared/services/supabaseClient';
 import { NotificationService } from '../../../shared/services/notifications';
 import { useAuth } from '../../auth/context/AuthContext';
+import { RestTimerFeedbackService } from '../services/restTimerFeedback';
 import { useCommunity } from '../../communities';
 import { shouldNotifyWorkoutStart } from '../domain/shouldNotifyWorkoutStart';
 
@@ -20,6 +25,8 @@ interface WorkoutContextType {
   restTimerSeconds: number;
   isTimerRunning: boolean;
   startRestTimer: (duration?: number) => void;
+  restTimerSettings: RestTimerSettings;
+  updateRestTimerSettings: (settings: RestTimerSettings) => Promise<void>;
   addRoutine: (title: string, targetMuscle: string) => Promise<WorkoutRoutine>;
   addExerciseToRoutine: (routineId: string, name: string, sets: number, reps: number, muscle: string) => Promise<void>;
   getLastExerciseLog: (exerciseName: string) => Promise<WorkoutSetLog | null>;
@@ -42,6 +49,19 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const [restTimerSeconds, setRestTimerSeconds] = useState(60);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [restTimerSettings, setRestTimerSettings] = useState<RestTimerSettings>(
+    DEFAULT_REST_TIMER_SETTINGS,
+  );
+  const timerCompletedRef = useRef(false);
+
+  useEffect(() => {
+    LocalStorageService.getRestTimerSettings().then(setRestTimerSettings);
+  }, []);
+
+  const updateRestTimerSettings = async (settings: RestTimerSettings): Promise<void> => {
+    setRestTimerSettings(settings);
+    await LocalStorageService.saveRestTimerSettings(settings);
+  };
 
   // Inicializa o serviço de notificações nativas
   useEffect(() => {
@@ -81,15 +101,28 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       interval = setInterval(() => {
         setRestTimerSeconds((prev) => prev - 1);
       }, 1000);
-    } else if (restTimerSeconds === 0) {
+    } else if (isTimerRunning && restTimerSeconds === 0) {
       setIsTimerRunning(false);
+      if (!timerCompletedRef.current) {
+        timerCompletedRef.current = true;
+        RestTimerFeedbackService.playCompletionFeedback(restTimerSettings).catch((error) => {
+          console.warn('Falha ao reproduzir feedback do timer:', error);
+        });
+      }
     }
     return () => clearInterval(interval);
-  }, [isTimerRunning, restTimerSeconds]);
+  }, [isTimerRunning, restTimerSeconds, restTimerSettings]);
 
-  const startRestTimer = (duration: number = 60) => {
-    setRestTimerSeconds(duration);
+  const startRestTimer = (duration?: number) => {
+    timerCompletedRef.current = false;
+    setRestTimerSeconds(duration ?? restTimerSettings.defaultRestDuration);
     setIsTimerRunning(true);
+  };
+
+  const stopRestTimer = () => {
+    timerCompletedRef.current = true;
+    setIsTimerRunning(false);
+    setRestTimerSeconds(restTimerSettings.defaultRestDuration);
   };
 
   useEffect(() => {
@@ -277,6 +310,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const finishWorkout = async (): Promise<{ broPointsEarned: number }> => {
     if (!activeSession) return { broPointsEarned: 0 };
 
+    stopRestTimer();
+
     const totalEarned = activeSession.bro_points_earned + 100;
     const completedSession: WorkoutSession = {
       ...activeSession,
@@ -302,6 +337,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const cancelWorkout = async () => {
+    stopRestTimer();
+
     if (activeSession && isSupabaseConfigured && supabase) {
       await supabase.from('workout_sessions').update({ status: 'cancelled' }).eq('id', activeSession.id);
     }
@@ -325,6 +362,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
         restTimerSeconds,
         isTimerRunning,
         startRestTimer,
+        restTimerSettings,
+        updateRestTimerSettings,
         addRoutine,
         addExerciseToRoutine,
         getLastExerciseLog: LocalStorageService.getLastExerciseLog.bind(LocalStorageService),
