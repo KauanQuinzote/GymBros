@@ -5,12 +5,15 @@ import { Award, Zap } from 'lucide-react-native';
 interface WorkoutFinishModalProps {
   visible: boolean;
   earnedPoints: number;
+  /** Resumo do cardio realizado no treino (ex.: "Cardio: 30 min · 5 km"). */
+  cardioSummaryText?: string;
   onConfirm: () => void;
 }
 
 export const WorkoutFinishModal: React.FC<WorkoutFinishModalProps> = ({
   visible,
   earnedPoints,
+  cardioSummaryText,
   onConfirm,
 }) => {
   return (
@@ -31,6 +34,12 @@ export const WorkoutFinishModal: React.FC<WorkoutFinishModalProps> = ({
               +{earnedPoints} Bro Points
             </Text>
           </View>
+
+          {cardioSummaryText && (
+            <Text className="text-emerald-400 text-sm font-semibold text-center mb-4 tabular-nums">
+              {cardioSummaryText}
+            </Text>
+          )}
 
           <TouchableOpacity
             accessibilityRole="button"

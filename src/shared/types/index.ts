@@ -38,6 +38,33 @@ export interface WorkoutSession {
   bro_points_earned: number;
   started_at: string;
   ended_at?: string;
+  /** Resumo local do cardio da sessão (não enviado em workout_sessions). */
+  cardio_summary?: CardioSessionSummary;
+}
+
+export const CARDIO_MODALITIES = ['treadmill', 'bike', 'stairmaster', 'outdoor_run', 'elliptical'] as const;
+export type CardioModality = (typeof CARDIO_MODALITIES)[number];
+
+export interface CardioLogEntry {
+  id: string;
+  workout_id: string;
+  modality: CardioModality;
+  duration_minutes: number;
+  distance_km?: number;
+  calories_burned?: number;
+  avg_speed_kmh?: number;
+  incline_percentage?: number;
+  /** Ritmo no formato m:ss por km. */
+  pace_min_km?: string;
+  created_at?: string;
+}
+
+export interface CardioSessionSummary {
+  entries: number;
+  total_minutes: number;
+  total_distance_km: number;
+  total_calories: number;
+  modalities: CardioModality[];
 }
 
 export interface WorkoutSetLog {

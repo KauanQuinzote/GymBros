@@ -1,5 +1,13 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { WorkoutRoutine, WorkoutSession, WorkoutSetLog, ExerciseDefinition } from '../../../shared/types';
+import {
+  WorkoutRoutine,
+  WorkoutSession,
+  WorkoutSetLog,
+  ExerciseDefinition,
+  CardioLogEntry,
+  CardioModality,
+  CardioSessionSummary,
+} from '../../../shared/types';
 import {
   DEFAULT_REST_TIMER_SETTINGS,
   LocalStorageService,
@@ -12,6 +20,7 @@ import { generateUuid, toSupabaseSessionPayload } from '../utils/workoutFormatte
 import { RestTimerFeedbackService } from '../services/restTimerFeedback';
 import { useCommunity } from '../../communities';
 import { shouldNotifyWorkoutStart } from '../domain/shouldNotifyWorkoutStart';
+import { CardioMetricValues, CardioService } from '../services/cardioService';
 
 interface WorkoutContextType {
   activeSession: WorkoutSession | null;
@@ -24,7 +33,10 @@ interface WorkoutContextType {
   minimizeWorkout: () => void;
   resumeWorkout: () => void;
   logSet: (exerciseName: string, weightKg: number, reps: number) => Promise<void>;
-  finishWorkout: () => Promise<{ broPointsEarned: number }>;
+  finishWorkout: () => Promise<{ broPointsEarned: number; cardioSummary?: CardioSessionSummary }>;
+  cardioLogs: CardioLogEntry[];
+  /** Registra um cardio na sessão ativa. Retorna false se não houver sessão ou as métricas forem inválidas. */
+  logCardio: (modality: CardioModality, values: CardioMetricValues) => Promise<boolean>;
   cancelWorkout: () => Promise<void>;
   restTimerSeconds: number;
   isTimerRunning: boolean;
@@ -64,6 +76,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [partnerActiveSession, setPartnerActiveSession] = useState<WorkoutSession | null>(null);
   const [currentSetLogs, setCurrentSetLogs] = useState<WorkoutSetLog[]>([]);
   const [partnerSetLogs, setPartnerSetLogs] = useState<WorkoutSetLog[]>([]);
+  const [cardioLogs, setCardioLogs] = useState<CardioLogEntry[]>([]);
   const [isSessionMinimized, setIsSessionMinimized] = useState(false);
 
   const [restTimerSeconds, setRestTimerSeconds] = useState(60);
@@ -342,6 +355,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     setActiveSession(newSession);
     setCurrentSetLogs([]);
+    setCardioLogs([]);
     setIsSessionMinimized(false);
     await LocalStorageService.saveSession(newSession);
 
@@ -415,17 +429,51 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     startRestTimer(60);
   };
 
-  const finishWorkout = async (): Promise<{ broPointsEarned: number }> => {
+  const logCardio = async (modality: CardioModality, values: CardioMetricValues): Promise<boolean> => {
+    if (!activeSession) return false;
+    if (!CardioService.validateMetrics(modality, values).valid) return false;
+
+    const entry = CardioService.buildEntry(modality, values, {
+      id: generateUuid(),
+      workoutId: activeSession.id,
+      createdAt: new Date().toISOString(),
+    });
+    setCardioLogs((prev) => [...prev, entry]);
+
+    const updatedSession: WorkoutSession = {
+      ...activeSession,
+      bro_points_earned: activeSession.bro_points_earned + 10,
+    };
+    setActiveSession(updatedSession);
+    await LocalStorageService.saveSession(updatedSession);
+    await LocalStorageService.saveCardioLog(activeSession.id, entry);
+
+    if (isSupabaseConfigured && supabase) {
+      logSupabaseError(
+        'workout_sessions.update(logCardio)',
+        await supabase
+          .from('workout_sessions')
+          .update(toSupabaseSessionPayload(updatedSession))
+          .eq('id', activeSession.id)
+      );
+      logSupabaseError('cardio_logs.insert', await supabase.from('cardio_logs').insert(entry));
+    }
+    return true;
+  };
+
+  const finishWorkout = async (): Promise<{ broPointsEarned: number; cardioSummary?: CardioSessionSummary }> => {
     if (!activeSession) return { broPointsEarned: 0 };
 
     stopRestTimer();
 
     const totalEarned = activeSession.bro_points_earned + 100;
+    const cardioSummary = CardioService.summarize(cardioLogs) ?? undefined;
     const completedSession: WorkoutSession = {
       ...activeSession,
       status: 'completed',
       ended_at: new Date().toISOString(),
       bro_points_earned: totalEarned,
+      ...(cardioSummary ? { cardio_summary: cardioSummary } : {}),
     };
 
     await LocalStorageService.saveSession(completedSession);
@@ -447,8 +495,9 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     setActiveSession(null);
     setCurrentSetLogs([]);
+    setCardioLogs([]);
     setIsSessionMinimized(false);
-    return { broPointsEarned: totalEarned };
+    return cardioSummary ? { broPointsEarned: totalEarned, cardioSummary } : { broPointsEarned: totalEarned };
   };
 
   const cancelWorkout = async () => {
@@ -466,6 +515,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await trackPresenceStatus('ONLINE');
     setActiveSession(null);
     setCurrentSetLogs([]);
+    setCardioLogs([]);
     setIsSessionMinimized(false);
   };
 
@@ -483,6 +533,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
         resumeWorkout,
         logSet,
         finishWorkout,
+        cardioLogs,
+        logCardio,
         cancelWorkout,
         restTimerSeconds,
         isTimerRunning,

@@ -4,6 +4,10 @@ export * from './context/WorkoutContext';
 // Utils
 export * from './utils/workoutFormatters';
 
+// Domain & Services
+export * from './domain/cardio';
+export * from './services/cardioService';
+
 // Hooks
 export * from './hooks/useActiveWorkoutSession';
 export * from './hooks/useWorkoutsHub';
@@ -28,3 +32,7 @@ export * from './components/RoutineExerciseRow';
 export * from './components/CreateRoutineModal';
 export * from './components/CreateExerciseModal';
 export * from './components/ConfirmModal';
+export * from './components/CardioTypeSelector';
+export * from './components/CardioMetricsInputGrid';
+export * from './components/CardioLogModal';
+export * from './components/CardioSessionSection';

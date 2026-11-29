@@ -50,6 +50,21 @@ CREATE TABLE IF NOT EXISTS public.workout_logs (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 4.1 Cardio do treino (issue #10). Migration: 20261129010000_create_cardio_logs.sql
+CREATE TABLE IF NOT EXISTS public.cardio_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  workout_id UUID NOT NULL REFERENCES public.workout_sessions(id) ON DELETE CASCADE,
+  modality TEXT NOT NULL
+    CHECK (modality IN ('treadmill', 'bike', 'stairmaster', 'outdoor_run', 'elliptical')),
+  duration_minutes NUMERIC(6,2) NOT NULL CHECK (duration_minutes > 0),
+  distance_km NUMERIC(6,2) CHECK (distance_km IS NULL OR distance_km >= 0),
+  calories_burned NUMERIC(7,1) CHECK (calories_burned IS NULL OR calories_burned >= 0),
+  avg_speed_kmh NUMERIC(5,1) CHECK (avg_speed_kmh IS NULL OR avg_speed_kmh > 0),
+  incline_percentage NUMERIC(4,1) CHECK (incline_percentage IS NULL OR incline_percentage BETWEEN 0 AND 40),
+  pace_min_km TEXT CHECK (pace_min_km IS NULL OR pace_min_km ~ '^[0-9]+:[0-5][0-9]$'),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- 5. Tabela de Provocações (Taunts/Nudges)
 CREATE TABLE IF NOT EXISTS public.nudges (
   id TEXT PRIMARY KEY,

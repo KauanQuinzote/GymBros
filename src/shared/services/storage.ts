@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BroProfile, WorkoutRoutine, WorkoutSession, WorkoutSetLog } from '../types';
+import { BroProfile, CardioLogEntry, WorkoutRoutine, WorkoutSession, WorkoutSetLog } from '../types';
 
 const PROFILES_KEY = '@mybroth_profiles';
 const SESSIONS_KEY = '@mybroth_sessions';
 const SETS_KEY = '@mybroth_sets';
 const ROUTINES_KEY = '@mybroth_routines';
 const REST_TIMER_SETTINGS_KEY = '@gymbros_rest_timer_settings';
+const CARDIO_KEY = '@gymbros_cardio';
 
 export interface RestTimerSettings {
   soundEnabled: boolean;
@@ -148,6 +149,21 @@ export const LocalStorageService = {
     const logs = await this.getSetLogs(sessionId);
     logs.push(log);
     await AsyncStorage.setItem(`${SETS_KEY}_${sessionId}`, JSON.stringify(logs));
+  },
+
+  async getCardioLogs(sessionId: string): Promise<CardioLogEntry[]> {
+    try {
+      const data = await AsyncStorage.getItem(`${CARDIO_KEY}_${sessionId}`);
+      return data ? JSON.parse(data) : [];
+    } catch {
+      return [];
+    }
+  },
+
+  async saveCardioLog(sessionId: string, entry: CardioLogEntry): Promise<void> {
+    const entries = await this.getCardioLogs(sessionId);
+    entries.push(entry);
+    await AsyncStorage.setItem(`${CARDIO_KEY}_${sessionId}`, JSON.stringify(entries));
   },
 
   async getLastExerciseLog(exerciseName: string): Promise<WorkoutSetLog | null> {
