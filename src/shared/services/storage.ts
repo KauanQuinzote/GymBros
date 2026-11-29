@@ -156,8 +156,13 @@ export const LocalStorageService = {
       for (const session of sessions) {
         const logs = await this.getSetLogs(session.id);
         const matchingLogs = logs.filter((l) => l.exercise_name === exerciseName);
-        if (matchingLogs.length > 0) {
-          return matchingLogs[matchingLogs.length - 1];
+        // Prefere a ultima serie de trabalho: aquecimento/feeder nao devem pre-preencher a carga.
+        const workingLogs = matchingLogs.filter(
+          (l) => l.set_type !== 'warmup' && l.set_type !== 'feeder'
+        );
+        const candidates = workingLogs.length > 0 ? workingLogs : matchingLogs;
+        if (candidates.length > 0) {
+          return candidates[candidates.length - 1];
         }
       }
       return null;

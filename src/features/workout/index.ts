@@ -4,9 +4,15 @@ export * from './context/WorkoutContext';
 // Utils
 export * from './utils/workoutFormatters';
 
+// Domain & Services
+export * from './domain/setTypes';
+export * from './domain/bisetFlow';
+export * from './services/workoutCalculator';
+
 // Hooks
 export * from './hooks/useActiveWorkoutSession';
 export * from './hooks/useWorkoutsHub';
+export * from './hooks/useAdvancedSetLogging';
 
 // Screens
 export * from './screens/ActiveWorkoutScreen';
@@ -28,3 +34,8 @@ export * from './components/RoutineExerciseRow';
 export * from './components/CreateRoutineModal';
 export * from './components/CreateExerciseModal';
 export * from './components/ConfirmModal';
+export * from './components/SetTypeBadge';
+export * from './components/SetRowItem';
+export * from './components/AddSetTypeSelectorModal';
+export * from './components/DropsetSubsetsEditor';
+export * from './components/AdvancedSetControls';

@@ -8,6 +8,9 @@ import { ExerciseTabList } from '../components/ExerciseTabList';
 import { ActiveExerciseTable } from '../components/ActiveExerciseTable';
 import { SetRegisterForm } from '../components/SetRegisterForm';
 import { WorkoutFinishModal } from '../components/WorkoutFinishModal';
+import { AdvancedSetControls } from '../components/AdvancedSetControls';
+import { useAdvancedSetLogging } from '../hooks/useAdvancedSetLogging';
+import { computeExerciseProgress, resolveSessionExercises } from '../utils/workoutFormatters';
 
 interface ActiveWorkoutScreenProps {
   onFinish: () => void;
@@ -20,21 +23,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
   } = useWorkout();
   const [selectedIndex, setSelectedIndex] = useState(0);
 
-  const currentRoutine = activeSession
-    ? routines.find((r) => r.id === activeSession.routine_id) ||
-      routines.find((r) => r.title === activeSession.routine_name)
-    : undefined;
-
-  const exercises = currentRoutine?.exercises?.length
-    ? currentRoutine.exercises
-    : [{
-        id: 'ex-def-1',
-        name: activeSession?.current_exercise || 'Exercício Inicial',
-        defaultSets: 4,
-        defaultReps: 10,
-        targetMuscle: 'Geral',
-      }];
-
+  const exercises = resolveSessionExercises(activeSession, routines);
   const safeIndex = Math.min(selectedIndex, Math.max(0, exercises.length - 1));
   const currentExercise = exercises[safeIndex] || exercises[0];
 
@@ -44,12 +33,14 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
     earnedPoints, setEarnedPoints, lastHistoryText,
     elapsedText, stepWeight, stepRepsCount,
   } = useActiveWorkoutSession(currentExercise, getLastExerciseLog, activeSession?.started_at);
+  const advanced = useAdvancedSetLogging({
+    exercises, currentIndex: safeIndex, currentSetLogs, logSet, onSelectExercise: setSelectedIndex,
+  });
 
   if (!activeSession && !finishModalVisible) return null;
 
-  const logsForCurrentExercise = currentSetLogs.filter(
-    (l) => l.exercise_name === currentExercise.name
-  );
+  const logsForCurrentExercise = currentSetLogs.filter((l) => l.exercise_name === currentExercise.name);
+  const workingSetsCount = computeExerciseProgress(currentSetLogs, currentExercise.name, 1).completed;
 
   const handleAddSet = async () => {
     const w = parseFloat(weightKg);
@@ -58,7 +49,8 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
       Alert.alert('Atenção', 'Insira uma carga e repetições válidas!');
       return;
     }
-    await logSet(currentExercise.name, w, r);
+    const error = await advanced.submitSet(w, r);
+    if (error) Alert.alert('Atenção', error);
   };
 
   const handleCompleteWorkout = async () => {
@@ -86,7 +78,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
               <ActiveExerciseTable currentExercise={currentExercise} logsForCurrentExercise={logsForCurrentExercise} lastHistoryText={lastHistoryText} />
             </View>
             <View className="w-full lg:w-96">
-              <SetRegisterForm currentExercise={currentExercise} currentSetsCount={logsForCurrentExercise.length} weightKg={weightKg} reps={reps} onChangeWeight={setWeightKg} onChangeReps={setReps} onStepWeight={stepWeight} onStepReps={stepRepsCount} onAddSet={handleAddSet} onNextExercise={() => setSelectedIndex(safeIndex + 1)} hasNextExercise={safeIndex < exercises.length - 1} />
+              <SetRegisterForm currentExercise={currentExercise} currentSetsCount={workingSetsCount} weightKg={weightKg} reps={reps} onChangeWeight={setWeightKg} onChangeReps={setReps} onStepWeight={stepWeight} onStepReps={stepRepsCount} onAddSet={handleAddSet} onNextExercise={() => setSelectedIndex(safeIndex + 1)} hasNextExercise={safeIndex < exercises.length - 1} extraControls={<AdvancedSetControls {...advanced} weightKg={weightKg} reps={reps} />} />
             </View>
           </View>
         </View>

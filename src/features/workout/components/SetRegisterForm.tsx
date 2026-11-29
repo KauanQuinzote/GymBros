@@ -17,6 +17,8 @@ export interface SetRegisterFormProps {
   onAddSet: () => void;
   onNextExercise?: () => void;
   hasNextExercise: boolean;
+  /** Controles extras exibidos acima dos campos (ex.: tipo de série avançada). */
+  extraControls?: React.ReactNode;
 }
 
 interface StepperFieldProps {
@@ -44,7 +46,7 @@ const StepperField: React.FC<StepperFieldProps> = ({
 export const SetRegisterForm: React.FC<SetRegisterFormProps> = ({
   currentExercise, currentSetsCount, weightKg, reps,
   onChangeWeight, onChangeReps, onStepWeight, onStepReps,
-  onAddSet, onNextExercise, hasNextExercise,
+  onAddSet, onNextExercise, hasNextExercise, extraControls,
 }) => {
   const targetSets = currentExercise.defaultSets || 4;
   const handleLogSet = () => {
@@ -82,6 +84,7 @@ export const SetRegisterForm: React.FC<SetRegisterFormProps> = ({
         Série #{currentSetsCount + 1} de {targetSets}
       </Text>
       <View className="gap-4 mb-4">
+        {extraControls}
         <StepperField label="Carga (kg)" value={weightKg} inputLabel="Carga em kg" decLabel="Diminuir carga" incLabel="Aumentar carga" onChangeText={onChangeWeight} onDec={() => adjustWeight(-2.5)} onInc={() => adjustWeight(2.5)} />
         <StepperField label="Repetições" value={reps} inputLabel="Repetições" decLabel="Diminuir repetições" incLabel="Aumentar repetições" onChangeText={onChangeReps} onDec={() => adjustReps(-1)} onInc={() => adjustReps(1)} />
       </View>

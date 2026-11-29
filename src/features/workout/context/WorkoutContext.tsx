@@ -12,6 +12,8 @@ import { generateUuid, toSupabaseSessionPayload } from '../utils/workoutFormatte
 import { RestTimerFeedbackService } from '../services/restTimerFeedback';
 import { useCommunity } from '../../communities';
 import { shouldNotifyWorkoutStart } from '../domain/shouldNotifyWorkoutStart';
+import { AdvancedSetOptions, AdvancedSetOptionsSchema } from '../domain/setTypes';
+import { WorkoutCalculatorService } from '../services/workoutCalculator';
 
 interface WorkoutContextType {
   activeSession: WorkoutSession | null;
@@ -23,7 +25,12 @@ interface WorkoutContextType {
   startWorkout: (routine: WorkoutRoutine) => Promise<void>;
   minimizeWorkout: () => void;
   resumeWorkout: () => void;
-  logSet: (exerciseName: string, weightKg: number, reps: number) => Promise<void>;
+  logSet: (
+    exerciseName: string,
+    weightKg: number,
+    reps: number,
+    options?: AdvancedSetOptions
+  ) => Promise<void>;
   finishWorkout: () => Promise<{ broPointsEarned: number }>;
   cancelWorkout: () => Promise<void>;
   restTimerSeconds: number;
@@ -361,11 +368,25 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
-  const logSet = async (exerciseName: string, weightKg: number, reps: number) => {
+  const logSet = async (
+    exerciseName: string,
+    weightKg: number,
+    reps: number,
+    options?: AdvancedSetOptions
+  ) => {
     if (!activeSession) return;
 
+    const parsedOptions = AdvancedSetOptionsSchema.safeParse(options ?? {});
+    if (!parsedOptions.success) {
+      console.warn('[logSet] Opções de série inválidas:', parsedOptions.error.issues);
+      return;
+    }
+    const { setType = 'normal', dropsetSubsets, bisetLinkedExercise, skipRestTimer } = parsedOptions.data;
+
     const setNumber = currentSetLogs.filter((s) => s.exercise_name === exerciseName).length + 1;
-    const isPR = weightKg >= 100 || (setNumber === 1 && weightKg > 50);
+    const isPR =
+      WorkoutCalculatorService.isPrEligible(setType) &&
+      (weightKg >= 100 || (setNumber === 1 && weightKg > 50));
 
     const newLog: WorkoutSetLog = {
       id: generateUuid(),
@@ -375,6 +396,9 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       weight_kg: weightKg,
       reps: reps,
       is_pr: isPR,
+      set_type: setType,
+      ...(setType === 'dropset' && dropsetSubsets ? { dropset_subsets: dropsetSubsets } : {}),
+      ...(setType === 'biset' && bisetLinkedExercise ? { biset_linked_exercise: bisetLinkedExercise } : {}),
       created_at: new Date().toISOString(),
     };
 
@@ -412,7 +436,9 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       logSupabaseError('workout_logs.insert', await supabase.from('workout_logs').insert(newLog));
     }
 
-    startRestTimer(60);
+    if (!skipRestTimer) {
+      startRestTimer(60);
+    }
   };
 
   const finishWorkout = async (): Promise<{ broPointsEarned: number }> => {
