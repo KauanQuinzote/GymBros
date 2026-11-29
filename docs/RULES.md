@@ -2,7 +2,7 @@
 
 ## 1. Arquitetura Feature-Based
 - Todo o código de funcionalidade principal deve residir em `src/features/<feature_name>/`.
-- Estrutura de módulos suportados: `auth`, `workout`, `gamification`, `routines`, `history`, `dashboard`.
+- Estrutura de módulos suportados: `auth`, `workout`, `gamification`, `chilling`, `history`, `dashboard`.
 - Toda feature deve expor sua API pública através de `src/features/<feature_name>/index.ts`.
 - Módulos externos nunca devem acessar arquivos internos de uma feature diretamente.
 

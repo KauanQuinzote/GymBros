@@ -19,11 +19,20 @@ jest.mock('../components/WorkoutFinishModal', () => ({
   WorkoutFinishModal: () => null,
 }));
 
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  ImpactFeedbackStyle: { Light: 'light' },
+}));
+
 jest.mock('lucide-react-native', () => ({
   ArrowLeft: () => null,
+  Check: () => null,
   CheckCircle2: () => null,
+  ChevronDown: () => null,
   Dumbbell: () => null,
+  Minus: () => null,
   Plus: () => null,
+  Trash2: () => null,
 }));
 
 const mockedUseWorkout = useWorkout as jest.MockedFunction<typeof useWorkout>;
@@ -66,15 +75,28 @@ describe('ActiveWorkoutScreen - registro de série', () => {
       currentSetLogs: [],
       partnerSetLogs: [],
       routines: [routine],
+      isSessionMinimized: false,
       startWorkout: jest.fn().mockResolvedValue(undefined),
+      minimizeWorkout: jest.fn(),
+      resumeWorkout: jest.fn(),
       logSet,
       finishWorkout: jest.fn().mockResolvedValue({ broPointsEarned: 150 }),
       cancelWorkout: jest.fn().mockResolvedValue(undefined),
       restTimerSeconds: 60,
       isTimerRunning: false,
       startRestTimer: jest.fn(),
+      restTimerSettings: {
+        soundEnabled: true,
+        hapticsEnabled: true,
+        defaultRestDuration: 60,
+      },
+      updateRestTimerSettings: jest.fn().mockResolvedValue(undefined),
       addRoutine: jest.fn().mockResolvedValue(routine),
+      updateRoutine: jest.fn().mockResolvedValue(undefined),
+      deleteRoutine: jest.fn().mockResolvedValue(undefined),
       addExerciseToRoutine: jest.fn().mockResolvedValue(undefined),
+      updateExerciseInRoutine: jest.fn().mockResolvedValue(undefined),
+      removeExerciseFromRoutine: jest.fn().mockResolvedValue(undefined),
       getLastExerciseLog,
     });
   });
@@ -92,7 +114,7 @@ describe('ActiveWorkoutScreen - registro de série', () => {
     fireEvent.change(screen.getByDisplayValue('10'), {
       target: { value: '8' },
     });
-    fireEvent.click(screen.getByText('CONCLUIR SÉRIE (+10 pts)'));
+    fireEvent.click(screen.getByText('Concluir Série (+10 pts)'));
 
     await waitFor(() => {
       expect(logSet).toHaveBeenCalledWith('Supino reto', 82.5, 8);

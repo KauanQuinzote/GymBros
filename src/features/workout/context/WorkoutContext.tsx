@@ -1,9 +1,15 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { WorkoutRoutine, WorkoutSession, WorkoutSetLog, ExerciseDefinition } from '../../../shared/types';
-import { LocalStorageService } from '../../../shared/services/storage';
+import {
+  DEFAULT_REST_TIMER_SETTINGS,
+  LocalStorageService,
+  RestTimerSettings,
+} from '../../../shared/services/storage';
 import { supabase, isSupabaseConfigured } from '../../../shared/services/supabaseClient';
 import { NotificationService } from '../../../shared/services/notifications';
 import { useAuth } from '../../auth/context/AuthContext';
+import { generateUuid, toSupabaseSessionPayload } from '../utils/workoutFormatters';
+import { RestTimerFeedbackService } from '../services/restTimerFeedback';
 import { useCommunity } from '../../communities';
 import { shouldNotifyWorkoutStart } from '../domain/shouldNotifyWorkoutStart';
 
@@ -13,19 +19,38 @@ interface WorkoutContextType {
   currentSetLogs: WorkoutSetLog[];
   partnerSetLogs: WorkoutSetLog[];
   routines: WorkoutRoutine[];
+  isSessionMinimized: boolean;
   startWorkout: (routine: WorkoutRoutine) => Promise<void>;
+  minimizeWorkout: () => void;
+  resumeWorkout: () => void;
   logSet: (exerciseName: string, weightKg: number, reps: number) => Promise<void>;
   finishWorkout: () => Promise<{ broPointsEarned: number }>;
   cancelWorkout: () => Promise<void>;
   restTimerSeconds: number;
   isTimerRunning: boolean;
   startRestTimer: (duration?: number) => void;
+  restTimerSettings: RestTimerSettings;
+  updateRestTimerSettings: (settings: RestTimerSettings) => Promise<void>;
   addRoutine: (title: string, targetMuscle: string) => Promise<WorkoutRoutine>;
+  updateRoutine: (routineId: string, updates: { title: string; target_muscle: string }) => Promise<void>;
+  deleteRoutine: (routineId: string) => Promise<void>;
   addExerciseToRoutine: (routineId: string, name: string, sets: number, reps: number, muscle: string) => Promise<void>;
+  updateExerciseInRoutine: (
+    routineId: string,
+    exerciseId: string,
+    updates: Partial<Pick<ExerciseDefinition, 'name' | 'defaultSets' | 'defaultReps' | 'targetMuscle'>>
+  ) => Promise<void>;
+  removeExerciseFromRoutine: (routineId: string, exerciseId: string) => Promise<void>;
   getLastExerciseLog: (exerciseName: string) => Promise<WorkoutSetLog | null>;
 }
 
 const WorkoutContext = createContext<WorkoutContextType>({} as WorkoutContextType);
+
+const logSupabaseError = (op: string, res: { error?: unknown } | null | undefined) => {
+  if (res?.error) {
+    console.warn(`[Supabase ${op}]`, res.error);
+  }
+};
 
 export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { activeProfile, partnerProfile, profiles, trackPresenceStatus, addBroPoints, incrementStreak } = useAuth();
@@ -39,17 +64,33 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [partnerActiveSession, setPartnerActiveSession] = useState<WorkoutSession | null>(null);
   const [currentSetLogs, setCurrentSetLogs] = useState<WorkoutSetLog[]>([]);
   const [partnerSetLogs, setPartnerSetLogs] = useState<WorkoutSetLog[]>([]);
+  const [isSessionMinimized, setIsSessionMinimized] = useState(false);
 
   const [restTimerSeconds, setRestTimerSeconds] = useState(60);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [restTimerSettings, setRestTimerSettings] = useState<RestTimerSettings>(
+    DEFAULT_REST_TIMER_SETTINGS,
+  );
+  const timerCompletedRef = useRef(false);
+
+  useEffect(() => {
+    LocalStorageService.getRestTimerSettings().then(setRestTimerSettings);
+  }, []);
+
+  const updateRestTimerSettings = async (settings: RestTimerSettings): Promise<void> => {
+    setRestTimerSettings(settings);
+    await LocalStorageService.saveRestTimerSettings(settings);
+  };
 
   // Inicializa o serviço de notificações nativas
   useEffect(() => {
     NotificationService.init();
   }, []);
 
+  const activeProfileId = activeProfile?.id;
+
   useEffect(() => {
-    if (!activeProfile) {
+    if (!activeProfileId) {
       setRoutines([]);
       return;
     }
@@ -59,7 +100,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
           const { data, error } = await supabase
             .from('routines')
             .select('*')
-            .eq('created_by', activeProfile.id);
+            .eq('created_by', activeProfileId);
           if (!error && data) {
             setRoutines(data as WorkoutRoutine[]);
             return;
@@ -68,12 +109,12 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
           console.warn('Erro ao carregar fichas do Supabase:', e);
         }
       }
-      const localRoutines = await LocalStorageService.getRoutines(activeProfile.id);
+      const localRoutines = await LocalStorageService.getRoutines(activeProfileId);
       setRoutines(localRoutines);
     };
 
     loadRoutines();
-  }, [activeProfile]);
+  }, [activeProfileId]);
 
   useEffect(() => {
     let interval: any = null;
@@ -81,15 +122,28 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       interval = setInterval(() => {
         setRestTimerSeconds((prev) => prev - 1);
       }, 1000);
-    } else if (restTimerSeconds === 0) {
+    } else if (isTimerRunning && restTimerSeconds === 0) {
       setIsTimerRunning(false);
+      if (!timerCompletedRef.current) {
+        timerCompletedRef.current = true;
+        RestTimerFeedbackService.playCompletionFeedback(restTimerSettings).catch((error) => {
+          console.warn('Falha ao reproduzir feedback do timer:', error);
+        });
+      }
     }
     return () => clearInterval(interval);
-  }, [isTimerRunning, restTimerSeconds]);
+  }, [isTimerRunning, restTimerSeconds, restTimerSettings]);
 
-  const startRestTimer = (duration: number = 60) => {
-    setRestTimerSeconds(duration);
+  const startRestTimer = (duration?: number) => {
+    timerCompletedRef.current = false;
+    setRestTimerSeconds(duration ?? restTimerSettings.defaultRestDuration);
     setIsTimerRunning(true);
+  };
+
+  const stopRestTimer = () => {
+    timerCompletedRef.current = true;
+    setIsTimerRunning(false);
+    setRestTimerSeconds(restTimerSettings.defaultRestDuration);
   };
 
   useEffect(() => {
@@ -134,7 +188,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const addRoutine = async (title: string, targetMuscle: string): Promise<WorkoutRoutine> => {
     const newRoutine: WorkoutRoutine = {
-      id: `routine_${Date.now()}`,
+      id: generateUuid(),
       title,
       target_muscle: targetMuscle,
       created_by: activeProfile?.id,
@@ -146,16 +200,72 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await LocalStorageService.addRoutine(newRoutine);
 
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('routines').insert({
-        id: newRoutine.id,
-        title: newRoutine.title,
-        target_muscle: newRoutine.target_muscle,
-        created_by: activeProfile?.id,
-        exercises: [],
-      });
+      logSupabaseError(
+        'routines.insert',
+        await supabase.from('routines').insert({
+          id: newRoutine.id,
+          title: newRoutine.title,
+          target_muscle: newRoutine.target_muscle,
+          created_by: activeProfile?.id,
+          exercises: [],
+        })
+      );
     }
 
     return newRoutine;
+  };
+
+  const persistRoutineUpdate = async (
+    updatedRoutine: WorkoutRoutine,
+    supabaseFields: Partial<Pick<WorkoutRoutine, 'title' | 'target_muscle' | 'exercises'>>
+  ): Promise<void> => {
+    setRoutines((prev) => prev.map((r) => (r.id === updatedRoutine.id ? updatedRoutine : r)));
+    await LocalStorageService.updateRoutine(updatedRoutine);
+
+    if (isSupabaseConfigured && supabase) {
+      logSupabaseError(
+        'routines.update',
+        await supabase.from('routines').update(supabaseFields).eq('id', updatedRoutine.id)
+      );
+    }
+  };
+
+  const updateRoutine = async (
+    routineId: string,
+    updates: { title: string; target_muscle: string }
+  ): Promise<void> => {
+    const targetRoutine = routines.find((r) => r.id === routineId);
+    if (!targetRoutine) return;
+
+    await persistRoutineUpdate(
+      { ...targetRoutine, title: updates.title, target_muscle: updates.target_muscle },
+      { title: updates.title, target_muscle: updates.target_muscle }
+    );
+  };
+
+  const deleteRoutine = async (routineId: string): Promise<void> => {
+    setRoutines((prev) => prev.filter((r) => r.id !== routineId));
+    await LocalStorageService.deleteRoutine(routineId);
+
+    if (isSupabaseConfigured && supabase) {
+      logSupabaseError(
+        'routines.delete',
+        await supabase.from('routines').delete().eq('id', routineId)
+      );
+    }
+  };
+
+  const persistRoutineExercises = async (
+    routineId: string,
+    updatedExercises: ExerciseDefinition[]
+  ): Promise<void> => {
+    const targetRoutine = routines.find((r) => r.id === routineId);
+    if (!targetRoutine) return;
+
+    await persistRoutineUpdate(
+      { ...targetRoutine, exercises: updatedExercises },
+      { exercises: updatedExercises }
+    );
   };
 
   const addExerciseToRoutine = async (
@@ -176,28 +286,49 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       targetMuscle: muscle || targetRoutine.target_muscle,
     };
 
-    const updatedRoutine: WorkoutRoutine = {
-      ...targetRoutine,
-      exercises: [...targetRoutine.exercises, newExercise],
-    };
+    await persistRoutineExercises(routineId, [...targetRoutine.exercises, newExercise]);
+  };
 
-    const updatedRoutines = routines.map((r) => (r.id === routineId ? updatedRoutine : r));
-    setRoutines(updatedRoutines);
-    await LocalStorageService.updateRoutine(updatedRoutine);
+  const updateExerciseInRoutine = async (
+    routineId: string,
+    exerciseId: string,
+    updates: Partial<Pick<ExerciseDefinition, 'name' | 'defaultSets' | 'defaultReps' | 'targetMuscle'>>
+  ): Promise<void> => {
+    const targetRoutine = routines.find((r) => r.id === routineId);
+    if (!targetRoutine) return;
 
-    if (isSupabaseConfigured && supabase) {
-      await supabase
-        .from('routines')
-        .update({ exercises: updatedRoutine.exercises })
-        .eq('id', routineId);
+    const updatedExercises = targetRoutine.exercises.map((ex) =>
+      ex.id === exerciseId ? { ...ex, ...updates } : ex
+    );
+    await persistRoutineExercises(routineId, updatedExercises);
+  };
+
+  const removeExerciseFromRoutine = async (
+    routineId: string,
+    exerciseId: string
+  ): Promise<void> => {
+    const targetRoutine = routines.find((r) => r.id === routineId);
+    if (!targetRoutine) return;
+
+    const updatedExercises = targetRoutine.exercises.filter((ex) => ex.id !== exerciseId);
+    await persistRoutineExercises(routineId, updatedExercises);
+  };
+
+  const minimizeWorkout = () => {
+    if (activeSession) {
+      setIsSessionMinimized(true);
     }
+  };
+
+  const resumeWorkout = () => {
+    setIsSessionMinimized(false);
   };
 
   const startWorkout = async (routine: WorkoutRoutine) => {
     if (!activeProfile) return;
 
     const newSession: WorkoutSession = {
-      id: `session_${Date.now()}`,
+      id: generateUuid(),
       user_id: activeProfile.id,
       routine_id: routine.id,
       routine_name: routine.title,
@@ -211,6 +342,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     setActiveSession(newSession);
     setCurrentSetLogs([]);
+    setIsSessionMinimized(false);
     await LocalStorageService.saveSession(newSession);
 
     // Atualiza status de presença imediatamente para a comunidade
@@ -222,7 +354,10 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
 
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('workout_sessions').insert(newSession);
+      logSupabaseError(
+        'workout_sessions.insert',
+        await supabase.from('workout_sessions').insert(toSupabaseSessionPayload(newSession))
+      );
     }
   };
 
@@ -233,7 +368,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const isPR = weightKg >= 100 || (setNumber === 1 && weightKg > 50);
 
     const newLog: WorkoutSetLog = {
-      id: `log_${Date.now()}`,
+      id: generateUuid(),
       session_id: activeSession.id,
       exercise_name: exerciseName,
       set_number: setNumber,
@@ -267,8 +402,14 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
 
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('workout_sessions').update(updatedSession).eq('id', activeSession.id);
-      await supabase.from('workout_logs').insert(newLog);
+      logSupabaseError(
+        'workout_sessions.update(logSet)',
+        await supabase
+          .from('workout_sessions')
+          .update(toSupabaseSessionPayload(updatedSession))
+          .eq('id', activeSession.id)
+      );
+      logSupabaseError('workout_logs.insert', await supabase.from('workout_logs').insert(newLog));
     }
 
     startRestTimer(60);
@@ -276,6 +417,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const finishWorkout = async (): Promise<{ broPointsEarned: number }> => {
     if (!activeSession) return { broPointsEarned: 0 };
+
+    stopRestTimer();
 
     const totalEarned = activeSession.bro_points_earned + 100;
     const completedSession: WorkoutSession = {
@@ -293,21 +436,37 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await trackPresenceStatus('ONLINE');
 
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('workout_sessions').update(completedSession).eq('id', activeSession.id);
+      logSupabaseError(
+        'workout_sessions.update(finish)',
+        await supabase
+          .from('workout_sessions')
+          .update(toSupabaseSessionPayload(completedSession))
+          .eq('id', activeSession.id)
+      );
     }
 
     setActiveSession(null);
     setCurrentSetLogs([]);
+    setIsSessionMinimized(false);
     return { broPointsEarned: totalEarned };
   };
 
   const cancelWorkout = async () => {
+    stopRestTimer();
+
     if (activeSession && isSupabaseConfigured && supabase) {
-      await supabase.from('workout_sessions').update({ status: 'cancelled' }).eq('id', activeSession.id);
+      logSupabaseError(
+        'workout_sessions.update(cancel)',
+        await supabase
+          .from('workout_sessions')
+          .update({ status: 'cancelled', ended_at: new Date().toISOString() })
+          .eq('id', activeSession.id)
+      );
     }
     await trackPresenceStatus('ONLINE');
     setActiveSession(null);
     setCurrentSetLogs([]);
+    setIsSessionMinimized(false);
   };
 
   return (
@@ -318,15 +477,24 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
         currentSetLogs,
         partnerSetLogs,
         routines,
+        isSessionMinimized,
         startWorkout,
+        minimizeWorkout,
+        resumeWorkout,
         logSet,
         finishWorkout,
         cancelWorkout,
         restTimerSeconds,
         isTimerRunning,
         startRestTimer,
+        restTimerSettings,
+        updateRestTimerSettings,
         addRoutine,
+        updateRoutine,
+        deleteRoutine,
         addExerciseToRoutine,
+        updateExerciseInRoutine,
+        removeExerciseFromRoutine,
         getLastExerciseLog: LocalStorageService.getLastExerciseLog.bind(LocalStorageService),
       }}
     >

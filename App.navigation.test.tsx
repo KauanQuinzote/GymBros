@@ -48,16 +48,23 @@ jest.mock('react-native-safe-area-context', () => {
 
 jest.mock('./src/features/workout', () => {
   const React = require('react');
-  const WorkoutContext = React.createContext({ activeSession: null });
+  const WorkoutContext = React.createContext({ activeSession: null, isSessionMinimized: false });
 
   return {
     WorkoutProvider: ({ children }: { children: React.ReactNode }) =>
       React.createElement(WorkoutContext.Provider, {
-        value: { activeSession: null },
+        value: { activeSession: null, isSessionMinimized: false },
         children,
       }),
     useWorkout: () => React.useContext(WorkoutContext),
     ActiveWorkoutScreen: () => null,
+    WorkoutsScreen: ({ onStartWorkout }: { onStartWorkout: () => void }) =>
+      React.createElement(
+        'div',
+        null,
+        React.createElement('h1', null, 'Tela de treinos'),
+        React.createElement('button', { onClick: onStartWorkout }, 'Começar treino')
+      ),
   };
 });
 
@@ -66,12 +73,10 @@ jest.mock('./src/features/dashboard', () => {
   return {
     HomeScreen: ({
       onNavigateToWorkout,
-      onNavigateToRoutines,
       onNavigateToHistory,
       onNavigateToChilling,
     }: {
       onNavigateToWorkout: () => void;
-      onNavigateToRoutines: () => void;
       onNavigateToHistory: () => void;
       onNavigateToChilling: () => void;
     }) =>
@@ -79,23 +84,9 @@ jest.mock('./src/features/dashboard', () => {
         'div',
         null,
         React.createElement('h1', null, 'Home principal'),
-        React.createElement('button', { onClick: onNavigateToWorkout }, 'Atalho: Treinar'),
-        React.createElement('button', { onClick: onNavigateToRoutines }, 'Atalho: Fichas'),
+        React.createElement('button', { onClick: onNavigateToWorkout }, 'Atalho: Treinos'),
         React.createElement('button', { onClick: onNavigateToHistory }, 'Atalho: Histórico'),
         React.createElement('button', { onClick: onNavigateToChilling }, 'Atalho: Chilling')
-      ),
-  };
-});
-
-jest.mock('./src/features/routines', () => {
-  const React = require('react');
-  return {
-    RoutinesScreen: ({ onStartWorkout }: { onStartWorkout: () => void }) =>
-      React.createElement(
-        'div',
-        null,
-        React.createElement('h1', null, 'Tela de fichas'),
-        React.createElement('button', { onClick: onStartWorkout }, 'Começar ficha')
       ),
   };
 });
@@ -155,12 +146,12 @@ describe('App - navegação depois do PIN', () => {
 
     expect(await screen.findByText('Home principal')).toBeTruthy();
 
-    fireEvent.click(screen.getByText('Atalho: Fichas'));
-    expect(await screen.findByText('Tela de fichas')).toBeTruthy();
+    fireEvent.click(screen.getByText('Atalho: Treinos'));
+    expect(await screen.findByText('Tela de treinos')).toBeTruthy();
 
     fireEvent.click(screen.getByText('Home'));
-    fireEvent.click(screen.getByText('Atalho: Treinar'));
-    expect(await screen.findByText('Tela de fichas')).toBeTruthy();
+    fireEvent.click(screen.getByText('Treinos'));
+    expect(await screen.findByText('Tela de treinos')).toBeTruthy();
 
     fireEvent.click(screen.getByText('Home'));
     fireEvent.click(screen.getByText('Chilling'));

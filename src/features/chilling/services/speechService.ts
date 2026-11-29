@@ -3,8 +3,14 @@ import * as Speech from 'expo-speech';
 let activeAudioElement: any = null;
 
 export const SpeechService = {
-  speak(text: string, options?: { pitch?: number; rate?: number }) {
+  speak(text: string, options?: { pitch?: number; rate?: number; onDone?: () => void }) {
     this.stop();
+    let didNotifyCompletion = false;
+    const notifyCompletion = () => {
+      if (didNotifyCompletion) return;
+      didNotifyCompletion = true;
+      options?.onDone?.();
+    };
 
     // 1. Em ambiente Nativo Mobile (Android / iOS), usa o expo-speech oficial
     try {
@@ -12,6 +18,7 @@ export const SpeechService = {
         language: 'pt-BR',
         pitch: options?.pitch ?? 1.0,
         rate: options?.rate ?? 0.95,
+        onDone: notifyCompletion,
       });
     } catch (e) {
       console.warn('Expo Speech error:', e);
@@ -25,6 +32,7 @@ export const SpeechService = {
         utterance.lang = 'pt-BR';
         utterance.pitch = options?.pitch ?? 1.0;
         utterance.rate = options?.rate ?? 0.95;
+        utterance.onend = notifyCompletion;
 
         // Tenta selecionar uma voz em português se disponível
         const voices = window.speechSynthesis.getVoices();

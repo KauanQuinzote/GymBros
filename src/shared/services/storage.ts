@@ -5,12 +5,46 @@ const PROFILES_KEY = '@mybroth_profiles';
 const SESSIONS_KEY = '@mybroth_sessions';
 const SETS_KEY = '@mybroth_sets';
 const ROUTINES_KEY = '@mybroth_routines';
+const REST_TIMER_SETTINGS_KEY = '@gymbros_rest_timer_settings';
+
+export interface RestTimerSettings {
+  soundEnabled: boolean;
+  hapticsEnabled: boolean;
+  defaultRestDuration: number;
+}
+
+export const DEFAULT_REST_TIMER_SETTINGS: RestTimerSettings = {
+  soundEnabled: true,
+  hapticsEnabled: true,
+  defaultRestDuration: 60,
+};
 
 export const DEFAULT_PROFILES: BroProfile[] = [];
 
 export const DEFAULT_ROUTINES: WorkoutRoutine[] = [];
 
 export const LocalStorageService = {
+  async getRestTimerSettings(): Promise<RestTimerSettings> {
+    try {
+      const data = await AsyncStorage.getItem(REST_TIMER_SETTINGS_KEY);
+      if (!data) return DEFAULT_REST_TIMER_SETTINGS;
+
+      const parsed = JSON.parse(data) as Partial<RestTimerSettings>;
+      return {
+        soundEnabled: parsed.soundEnabled ?? DEFAULT_REST_TIMER_SETTINGS.soundEnabled,
+        hapticsEnabled: parsed.hapticsEnabled ?? DEFAULT_REST_TIMER_SETTINGS.hapticsEnabled,
+        defaultRestDuration:
+          parsed.defaultRestDuration ?? DEFAULT_REST_TIMER_SETTINGS.defaultRestDuration,
+      };
+    } catch {
+      return DEFAULT_REST_TIMER_SETTINGS;
+    }
+  },
+
+  async saveRestTimerSettings(settings: RestTimerSettings): Promise<void> {
+    await AsyncStorage.setItem(REST_TIMER_SETTINGS_KEY, JSON.stringify(settings));
+  },
+
   async getProfiles(): Promise<BroProfile[]> {
     try {
       const data = await AsyncStorage.getItem(PROFILES_KEY);
@@ -40,7 +74,7 @@ export const LocalStorageService = {
       const data = await AsyncStorage.getItem(ROUTINES_KEY);
       if (!data) {
         await AsyncStorage.setItem(ROUTINES_KEY, JSON.stringify(DEFAULT_ROUTINES));
-        return DEFAULT_ROUTINES;
+        return [...DEFAULT_ROUTINES];
       }
       const allRoutines: WorkoutRoutine[] = JSON.parse(data);
       // Remove todas as rotinas legadas sem o campo created_by
@@ -53,7 +87,7 @@ export const LocalStorageService = {
       }
       return validRoutines;
     } catch {
-      return DEFAULT_ROUTINES;
+      return [...DEFAULT_ROUTINES];
     }
   },
 
@@ -63,8 +97,7 @@ export const LocalStorageService = {
 
   async addRoutine(routine: WorkoutRoutine): Promise<void> {
     const routines = await this.getRoutines();
-    routines.push(routine);
-    await this.saveRoutines(routines);
+    await this.saveRoutines([...routines, routine]);
   },
 
   async updateRoutine(routine: WorkoutRoutine): Promise<void> {
@@ -74,6 +107,12 @@ export const LocalStorageService = {
       routines[idx] = routine;
       await this.saveRoutines(routines);
     }
+  },
+
+  async deleteRoutine(routineId: string): Promise<void> {
+    const routines = await this.getRoutines();
+    const filtered = routines.filter((r) => r.id !== routineId);
+    await this.saveRoutines(filtered);
   },
 
   async getSessions(): Promise<WorkoutSession[]> {

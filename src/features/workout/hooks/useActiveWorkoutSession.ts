@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ExerciseDefinition, WorkoutSetLog } from '../../../shared/types';
+import { formatDuration, stepReps, stepWeightKg } from '../utils/workoutFormatters';
 
 export const useActiveWorkoutSession = (
   currentExercise: ExerciseDefinition | undefined,
-  getLastExerciseLog: (name: string) => Promise<WorkoutSetLog | null>
+  getLastExerciseLog: (name: string) => Promise<WorkoutSetLog | null>,
+  startedAt?: string
 ) => {
   const [weightKg, setWeightKg] = useState('20');
   const [reps, setReps] = useState('10');
@@ -11,6 +13,21 @@ export const useActiveWorkoutSession = (
   const [finishModalVisible, setFinishModalVisible] = useState(false);
   const [earnedPoints, setEarnedPoints] = useState(0);
   const [lastHistoryText, setLastHistoryText] = useState<string | null>(null);
+  const [elapsedText, setElapsedText] = useState(() =>
+    startedAt ? formatDuration(startedAt) : '00:00'
+  );
+
+  useEffect(() => {
+    if (!startedAt) {
+      setElapsedText('00:00');
+      return;
+    }
+    setElapsedText(formatDuration(startedAt));
+    const timer = setInterval(() => {
+      setElapsedText(formatDuration(startedAt));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [startedAt]);
 
   useEffect(() => {
     let isMounted = true;
@@ -34,7 +51,15 @@ export const useActiveWorkoutSession = (
     return () => {
       isMounted = false;
     };
-  }, [activeExerciseIndex, currentExercise?.name]);
+  }, [activeExerciseIndex, currentExercise?.name, currentExercise?.defaultReps, getLastExerciseLog]);
+
+  const stepWeight = useCallback((delta: number) => {
+    setWeightKg((prev) => stepWeightKg(prev, delta));
+  }, []);
+
+  const stepRepsCount = useCallback((delta: number) => {
+    setReps((prev) => stepReps(prev, delta));
+  }, []);
 
   return {
     weightKg,
@@ -48,5 +73,8 @@ export const useActiveWorkoutSession = (
     earnedPoints,
     setEarnedPoints,
     lastHistoryText,
+    elapsedText,
+    stepWeight,
+    stepRepsCount,
   };
 };

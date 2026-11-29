@@ -2,8 +2,11 @@
 
 ## Language
 
+**Routine (Ficha de Treino)**:
+A reusable training template owned by a user, composed of a title, target muscle group, and an ordered list of planned exercises with default sets and repetitions. A Routine serves as the blueprint to start a Workout.
+
 **Workout (Treino)**:
-A complete physical training session comprised of multiple exercises, sets, weights and repetitions. Concluding a workout awards BroPoints and streak progression.
+A complete physical training session (active or completed) usually instantiated from a Routine, comprised of multiple exercises, logged sets, weights, and repetitions. Concluding a workout awards BroPoints and streak progression.
 
 **Workout Completion (Conclusão de Treino)**:
 A deterministic, isolated state change where the active session status becomes `completed`. It triggers only local celebratory stats and points accumulation without dispatching any automatic sound or social interaction.
