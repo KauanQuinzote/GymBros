@@ -1,15 +1,7 @@
-// Fuso fixo do Brasil: o "dia" em UTC vira às 21h no horário local
-const originalTZ = process.env.TZ;
-process.env.TZ = 'America/Sao_Paulo';
-
+// Roda em America/Sao_Paulo (fixado no jest.config.js): o "dia" em UTC vira às 21h no horário local
 import { toLocalDateString } from '../localDate';
 
 describe('toLocalDateString', () => {
-  // process.env é compartilhado pelo worker do Jest: não vazar o fuso para outros arquivos
-  afterAll(() => {
-    process.env.TZ = originalTZ;
-  });
-
   afterEach(() => {
     jest.useRealTimers();
   });

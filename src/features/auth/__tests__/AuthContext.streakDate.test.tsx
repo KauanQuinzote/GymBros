@@ -1,9 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// Fuso fixo do Brasil: o "dia" em UTC vira às 21h no horário local (issue #41)
-const originalTZ = process.env.TZ;
-process.env.TZ = 'America/Sao_Paulo';
+// Roda em America/Sao_Paulo (fixado no jest.config.js): o "dia" em UTC vira às 21h no horário local (issue #41)
 
 import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -80,11 +78,6 @@ describe('AuthContext - data local do streak (issue #41)', () => {
 
   afterEach(() => {
     jest.useRealTimers();
-  });
-
-  // process.env é compartilhado pelo worker do Jest: não vazar o fuso para outros arquivos
-  afterAll(() => {
-    process.env.TZ = originalTZ;
   });
 
   it('grava a data local quando o treino termina depois das 21h', async () => {
