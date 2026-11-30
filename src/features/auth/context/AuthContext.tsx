@@ -3,6 +3,7 @@ import { BroProfile } from '../../../shared/types';
 import { LocalStorageService, DEFAULT_PROFILES } from '../../../shared/services/storage';
 import { supabase, isSupabaseConfigured } from '../../../shared/services/supabaseClient';
 import { persistProfileStats } from '../services/persistProfileStats';
+import { toLocalDateString } from '../../../shared/utils/localDate';
 
 export type PartnerPresenceStatus = 'ONLINE' | 'TRAINING' | 'OFFLINE';
 
@@ -297,7 +298,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     updateActiveProfile((current) => ({ bro_points: current.bro_points + amount }));
 
   const incrementStreak = () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toLocalDateString();
     return updateActiveProfile((current) =>
       current.last_workout_date === today
         ? null
