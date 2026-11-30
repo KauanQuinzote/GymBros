@@ -60,8 +60,8 @@ const setNow = (iso: string) =>
     })
     .setSystemTime(new Date(iso));
 
-const renderLoggedIn = async () => {
-  mockSelect.mockResolvedValue({ data: [dbProfile], error: null });
+const renderLoggedIn = async (overrides: Partial<typeof dbProfile> = {}) => {
+  mockSelect.mockResolvedValue({ data: [{ ...dbProfile, ...overrides }], error: null });
   const hook = renderHook(() => useAuth(), { wrapper });
   await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
   act(() => {
@@ -90,6 +90,29 @@ describe('AuthContext - data local do streak (issue #41)', () => {
 
     expect(result.current.activeProfile?.last_workout_date).toBe('2026-11-01');
     expect(mockUpdate).toHaveBeenCalledWith({ streak: 3, last_workout_date: '2026-11-01' });
+  });
+
+  it('zera o streak para 1 quando o último treino foi há mais de um dia (issue #43)', async () => {
+    setNow('2026-11-15T15:00:00Z'); // 12:00 de 15/11 em São Paulo
+    const { result } = await renderLoggedIn({ streak: 10, last_workout_date: '2026-11-01' });
+
+    await act(async () => {
+      await result.current.incrementStreak();
+    });
+
+    expect(result.current.activeProfile?.streak).toBe(1);
+    expect(mockUpdate).toHaveBeenCalledWith({ streak: 1, last_workout_date: '2026-11-15' });
+  });
+
+  it('soma 1 quando o último treino foi ontem no horário local (issue #43)', async () => {
+    setNow('2026-11-02T01:30:00Z'); // 22:30 de 01/11 em São Paulo; último treino 31/10
+    const { result } = await renderLoggedIn({ streak: 10, last_workout_date: '2026-10-31' });
+
+    await act(async () => {
+      await result.current.incrementStreak();
+    });
+
+    expect(result.current.activeProfile?.streak).toBe(11);
   });
 
   it('conta o streak uma única vez para dois treinos no mesmo dia local (20h e 22h30)', async () => {

@@ -4,6 +4,7 @@ import { LocalStorageService, DEFAULT_PROFILES } from '../../../shared/services/
 import { supabase, isSupabaseConfigured } from '../../../shared/services/supabaseClient';
 import { persistProfileStats } from '../services/persistProfileStats';
 import { toLocalDateString } from '../../../shared/utils/localDate';
+import { computeNextStreak } from '../domain/computeNextStreak';
 
 export type PartnerPresenceStatus = 'ONLINE' | 'TRAINING' | 'OFFLINE';
 
@@ -299,11 +300,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const incrementStreak = () => {
     const today = toLocalDateString();
-    return updateActiveProfile((current) =>
-      current.last_workout_date === today
-        ? null
-        : { streak: current.streak + 1, last_workout_date: today }
-    );
+    return updateActiveProfile((current) => {
+      const next = computeNextStreak(current.last_workout_date, today, current.streak);
+      return next === null ? null : { streak: next, last_workout_date: today };
+    });
   };
 
   const registerProfile = async (

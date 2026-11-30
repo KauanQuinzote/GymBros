@@ -50,7 +50,8 @@ const dbProfile = {
   email: null,
   bro_points: 20,
   streak: 2,
-  last_workout_date: '2026-11-01',
+  // Ontem (data local): o próximo treino continua a sequência (regra da issue #43)
+  last_workout_date: toLocalDateString(new Date(Date.now() - 24 * 60 * 60 * 1000)),
 };
 
 const today = toLocalDateString();
