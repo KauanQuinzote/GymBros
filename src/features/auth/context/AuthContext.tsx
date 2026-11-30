@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { BroProfile } from '../../../shared/types';
 import { LocalStorageService, DEFAULT_PROFILES } from '../../../shared/services/storage';
 import { supabase, isSupabaseConfigured } from '../../../shared/services/supabaseClient';
+import { persistProfileStats } from '../services/persistProfileStats';
 
 export type PartnerPresenceStatus = 'ONLINE' | 'TRAINING' | 'OFFLINE';
 
@@ -53,6 +54,9 @@ const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [profiles, setProfiles] = useState<BroProfile[]>([]);
+  // Copia sempre atualizada de `profiles` para mutacoes encadeadas no mesmo render
+  const profilesRef = useRef<BroProfile[]>([]);
+  profilesRef.current = profiles;
   const [activeProfile, setActiveProfile] = useState<BroProfile | null>(null);
   const [isPartnerOnline, setIsPartnerOnline] = useState(false);
   const [partnerStatus, setPartnerStatus] = useState<PartnerPresenceStatus>('OFFLINE');
@@ -265,39 +269,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setOnlineBros([]);
   };
 
-  const addBroPoints = async (amount: number) => {
+  /**
+   * Aplica `change` ao perfil ativo partindo da lista MAIS RECENTE (profilesRef), nao da closure do render.
+   * Sem isso, chamadas em sequencia no mesmo render (finishWorkout: addBroPoints -> incrementStreak)
+   * sobrescrevem a atualizacao anterior com dados antigos.
+   */
+  const updateActiveProfile = async (
+    change: (current: BroProfile) => Partial<BroProfile> | null
+  ): Promise<void> => {
     if (!activeProfile) return;
-    const updatedProfiles = profiles.map((p) => {
-      if (p.id === activeProfile.id) {
-        return { ...p, bro_points: p.bro_points + amount };
-      }
-      return p;
-    });
+    const current = profilesRef.current.find((p) => p.id === activeProfile.id);
+    if (!current) return;
+    const patch = change(current);
+    if (!patch) return;
+
+    const updatedActive = { ...current, ...patch };
+    const updatedProfiles = profilesRef.current.map((p) => (p.id === updatedActive.id ? updatedActive : p));
+    profilesRef.current = updatedProfiles;
     setProfiles(updatedProfiles);
-    const currentActive = updatedProfiles.find((p) => p.id === activeProfile.id);
-    if (currentActive) setActiveProfile(currentActive);
+    setActiveProfile(updatedActive);
     await LocalStorageService.saveProfiles(updatedProfiles);
+    await persistProfileStats(updatedActive.id, patch);
   };
 
-  const incrementStreak = async () => {
-    if (!activeProfile) return;
-    const today = new Date().toISOString().split('T')[0];
-    if (activeProfile.last_workout_date === today) return;
+  const addBroPoints = (amount: number) =>
+    updateActiveProfile((current) => ({ bro_points: current.bro_points + amount }));
 
-    const updatedProfiles = profiles.map((p) => {
-      if (p.id === activeProfile.id) {
-        return {
-          ...p,
-          streak: p.streak + 1,
-          last_workout_date: today,
-        };
-      }
-      return p;
-    });
-    setProfiles(updatedProfiles);
-    const currentActive = updatedProfiles.find((p) => p.id === activeProfile.id);
-    if (currentActive) setActiveProfile(currentActive);
-    await LocalStorageService.saveProfiles(updatedProfiles);
+  const incrementStreak = () => {
+    const today = new Date().toISOString().split('T')[0];
+    return updateActiveProfile((current) =>
+      current.last_workout_date === today
+        ? null
+        : { streak: current.streak + 1, last_workout_date: today }
+    );
   };
 
   const registerProfile = async (
