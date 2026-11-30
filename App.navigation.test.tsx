@@ -38,6 +38,10 @@ jest.mock('./src/shared/services/notifications', () => ({
   },
 }));
 
+jest.mock('./src/shared/components/NotificationPermissionGate', () => ({
+  NotificationPermissionGate: () => null,
+}));
+
 jest.mock('react-native-safe-area-context', () => {
   const React = require('react');
   const SafeAreaProvider = ({ children }: { children: React.ReactNode }) => children;

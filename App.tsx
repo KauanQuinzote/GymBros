@@ -1,6 +1,6 @@
 import './global.css';
 import './src/shared/utils/iconInterop';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StatusBar } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth, ProfileSelectScreen } from './src/features/auth';
@@ -10,13 +10,26 @@ import { HomeScreen } from './src/features/dashboard';
 import { HistoryScreen } from './src/features/history';
 import { ChillingProvider, ChillingScreen, NudgeModal } from './src/features/chilling';
 import { Home, Dumbbell, Award, Flame } from 'lucide-react-native';
+import { NotificationPermissionGate } from './src/shared/components/NotificationPermissionGate';
+import {
+  NotificationService,
+  resolveNotificationRoute,
+} from './src/shared/services/notifications';
 
 type TabType = 'home' | 'workout' | 'chilling' | 'history';
 
 const MainNavigation: React.FC = () => {
   const { activeProfile } = useAuth();
-  const { activeSession, isSessionMinimized } = useWorkout();
+  const { activeSession, isSessionMinimized, partnerActiveSession } = useWorkout();
   const [activeTab, setActiveTab] = useState<TabType>('home');
+
+  useEffect(() => {
+    if (!NotificationService.registerResponseHandler) return;
+    return NotificationService.registerResponseHandler((payload) => {
+      const route = resolveNotificationRoute(payload, partnerActiveSession);
+      setActiveTab(route === 'WORKOUT_STATUS' || route === 'WORKOUTS' ? 'workout' : 'home');
+    });
+  }, [partnerActiveSession]);
 
   if (!activeProfile) {
     return <ProfileSelectScreen />;
@@ -113,6 +126,7 @@ export default function App() {
         <CommunityProvider>
           <WorkoutProvider>
             <ChillingProvider>
+              <NotificationPermissionGate />
               <MainNavigation />
             </ChillingProvider>
           </WorkoutProvider>
