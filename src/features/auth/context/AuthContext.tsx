@@ -289,7 +289,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfiles(updatedProfiles);
     setActiveProfile(updatedActive);
     await LocalStorageService.saveProfiles(updatedProfiles);
-    await persistProfileStats(updatedActive.id, patch);
+    // Sem await: finalizar o treino nao espera a rede (persistProfileStats nunca rejeita)
+    void persistProfileStats(updatedActive.id, patch);
   };
 
   const addBroPoints = (amount: number) =>
@@ -314,7 +315,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       streak: 0,
       ...data,
     };
-    const updated = [...profiles, created];
+    // Parte da lista mais recente (profilesRef) para nao descartar pontos creditados no mesmo render
+    const updated = [...profilesRef.current, created];
+    profilesRef.current = updated;
     setProfiles(updated);
     await LocalStorageService.saveProfiles(updated);
 
@@ -349,7 +352,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             streak: Number(insertedData.streak) || 0,
             last_workout_date: insertedData.last_workout_date || undefined,
           };
-          const syncedProfiles = updated.map((p) => (p.id === created.id ? synced : p));
+          const syncedProfiles = profilesRef.current.map((p) => (p.id === created.id ? synced : p));
+          profilesRef.current = syncedProfiles;
           setProfiles(syncedProfiles);
           await LocalStorageService.saveProfiles(syncedProfiles);
           return synced;

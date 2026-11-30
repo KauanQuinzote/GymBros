@@ -8,9 +8,13 @@ import { LocalStorageService } from '../../../shared/services/storage';
 import { BroProfile } from '../../../shared/types';
 
 // Supabase configurado: os pontos e o streak precisam ser persistidos em `profiles`
-const mockEq = jest.fn();
+// update(...).eq(...).select('id') -> { data, error }
+const mockUpdateSelect = jest.fn();
+const mockEq = jest.fn(() => ({ select: mockUpdateSelect }));
 const mockUpdate = jest.fn(() => ({ eq: mockEq }));
 const mockSelect = jest.fn();
+const mockInsertSingle = jest.fn();
+const mockInsert = jest.fn(() => ({ select: () => ({ single: mockInsertSingle }) }));
 
 const mockChannel: any = {
   on: jest.fn(() => mockChannel),
@@ -22,7 +26,7 @@ const mockChannel: any = {
 jest.mock('../../../shared/services/supabaseClient', () => ({
   isSupabaseConfigured: true,
   supabase: {
-    from: jest.fn(() => ({ select: mockSelect, update: mockUpdate })),
+    from: jest.fn(() => ({ select: mockSelect, update: mockUpdate, insert: mockInsert })),
     channel: jest.fn(() => mockChannel),
     removeChannel: jest.fn(),
   },
@@ -69,7 +73,7 @@ describe('AuthContext - persistência de pontos e streak no Supabase', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockEq.mockResolvedValue({ error: null });
+    mockUpdateSelect.mockResolvedValue({ data: [{ id: dbProfile.id }], error: null });
     warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
@@ -113,7 +117,7 @@ describe('AuthContext - persistência de pontos e streak no Supabase', () => {
   });
 
   it('mantém os pontos locais quando o update no Supabase falha', async () => {
-    mockEq.mockResolvedValue({ error: { message: 'network down' } });
+    mockUpdateSelect.mockResolvedValue({ data: null, error: { message: 'network down' } });
     const { result } = await renderLoggedIn();
 
     await act(async () => {
@@ -146,8 +150,62 @@ describe('AuthContext - persistência de pontos e streak no Supabase', () => {
     ]);
   });
 
+  it('avisa quando o update não encontra o perfil no Supabase (0 linhas afetadas)', async () => {
+    mockUpdateSelect.mockResolvedValue({ data: [], error: null });
+    const { result } = await renderLoggedIn();
+
+    await act(async () => {
+      await result.current.addBroPoints(5);
+    });
+
+    expect(result.current.activeProfile?.bro_points).toBe(25);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('nenhum perfil'),
+      dbProfile.id
+    );
+  });
+
+  it('não espera a rede para devolver o controle ao finalizar o treino', async () => {
+    let resolveUpdate: (v: unknown) => void = () => {};
+    mockUpdateSelect.mockReturnValue(new Promise((r) => { resolveUpdate = r; }));
+    const { result } = await renderLoggedIn();
+
+    let finished = false;
+    await act(async () => {
+      await result.current.addBroPoints(10);
+      finished = true;
+    });
+
+    // addBroPoints terminou mesmo com o update ainda pendente
+    expect(finished).toBe(true);
+    expect(result.current.activeProfile?.bro_points).toBe(30);
+    expect(mockUpdate).toHaveBeenCalledWith({ bro_points: 30 });
+    await act(async () => resolveUpdate({ data: [{ id: dbProfile.id }], error: null }));
+  });
+
+  it('não perde pontos ao cadastrar um perfil logo depois de creditar pontos', async () => {
+    // O insert devolve a linha com o mesmo id gerado no cliente
+    mockInsert.mockImplementation(((rows: any[]) => ({
+      select: () => ({
+        single: () => Promise.resolve({ data: { ...rows[0], last_workout_date: null }, error: null }),
+      }),
+    })) as any);
+    const { result } = await renderLoggedIn();
+    const { addBroPoints, registerProfile } = result.current;
+
+    await act(async () => {
+      await addBroPoints(150);
+      await registerProfile({ name: 'Bruno Costa', initials: 'BC', avatar_color: '#30D158', pin_code: '5678' });
+    });
+
+    expect(result.current.profiles).toEqual([
+      expect.objectContaining({ id: dbProfile.id, bro_points: 170 }),
+      expect.objectContaining({ name: 'Bruno Costa', bro_points: 0 }),
+    ]);
+  });
+
   it('não propaga exceção quando o cliente Supabase lança erro', async () => {
-    mockEq.mockRejectedValue(new Error('fetch failed'));
+    mockUpdateSelect.mockRejectedValue(new Error('fetch failed'));
     const { result } = await renderLoggedIn();
 
     // Se a exceção vazasse, o await abaixo rejeitaria e o teste falharia
