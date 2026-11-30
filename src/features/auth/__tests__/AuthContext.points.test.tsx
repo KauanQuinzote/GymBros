@@ -50,8 +50,12 @@ const dbProfile = {
   email: null,
   bro_points: 20,
   streak: 2,
-  // Ontem (data local): o próximo treino continua a sequência (regra da issue #43)
-  last_workout_date: toLocalDateString(new Date(Date.now() - 24 * 60 * 60 * 1000)),
+  // Ontem pelo calendário local (não "agora - 24h", que erra em dia de horário de verão):
+  // o próximo treino continua a sequência (regra da issue #43)
+  last_workout_date: (() => {
+    const now = new Date();
+    return toLocalDateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  })(),
 };
 
 const today = toLocalDateString();
