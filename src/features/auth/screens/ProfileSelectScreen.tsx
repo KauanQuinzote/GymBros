@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { View, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { Avatar } from '../../../shared/components/Avatar';
+import { Text } from '../../../shared/components/ui';
 import { useAuth } from '../context/AuthContext';
 import { BroProfile } from '../../../shared/types';
 import { PinLoginModal } from '../components/PinLoginModal';
@@ -147,21 +149,7 @@ export const ProfileSelectScreen: React.FC = () => {
               onPress={() => handleSelect(profile)}
               activeOpacity={0.8}
             >
-              <View
-                style={{
-                  backgroundColor: profile.avatar_color || '#0A84FF',
-                  width: 56,
-                  height: 56,
-                  borderRadius: 28,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                }}
-                className="w-14 h-14 rounded-full justify-center items-center"
-              >
-                <Text className="text-white text-xl font-bold" style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700' }}>
-                  {profile.initials}
-                </Text>
-              </View>
+              <Avatar initials={profile.initials} color={profile.avatar_color} size={56} />
 
               <View className="flex-1" style={{ flex: 1 }}>
                 <Text className="text-slate-50 text-lg font-bold tracking-tight" style={{ color: '#F8FAFC', fontSize: 18, fontWeight: '700' }}>

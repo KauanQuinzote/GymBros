@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { Text, TextInput } from '../../../shared/components/ui';
 import { Check, Edit3, Trash2, X } from 'lucide-react-native';
 import { ExerciseDefinition } from '../../../shared/types';
 
@@ -57,7 +58,7 @@ export const RoutineExerciseRow: React.FC<RoutineExerciseRowProps> = ({
     <View className="bg-slate-950 border border-slate-800 rounded-2xl px-4 py-2 flex-row items-center justify-between gap-2">
       <View className="flex-1 min-w-0">
         <Text className="text-slate-50 text-sm font-semibold" numberOfLines={1}>{exercise.name}</Text>
-        <Text className="text-slate-400 text-xs tabular-nums" style={{ fontVariant: ['tabular-nums'] }}>{exercise.defaultSets}x{exercise.defaultReps}</Text>
+        <Text className="text-slate-300 text-sm font-num tabular-nums" style={{ fontVariant: ['tabular-nums'] }}>{exercise.defaultSets} × {exercise.defaultReps}</Text>
       </View>
       <View className="flex-row items-center gap-2">
         <TouchableOpacity className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl hover:bg-slate-800 transition-all duration-300" onPress={() => setEditing(true)} accessibilityLabel={`Editar ${exercise.name}`}>

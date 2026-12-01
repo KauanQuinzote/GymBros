@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, View, Text, TextInput, TouchableOpacity } from 'react-native';
+import { Modal, View, TouchableOpacity } from 'react-native';
+import { Text, TextInput } from '../../../shared/components/ui';
 import { UserPlus, X } from 'lucide-react-native';
 import { BroProfile } from '../../../shared/types';
 

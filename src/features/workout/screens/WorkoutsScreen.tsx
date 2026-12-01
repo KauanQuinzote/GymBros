@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { Dumbbell } from 'lucide-react-native';
 import { HeaderBar } from '../../../shared/components/HeaderBar';
 import { useWorkoutsHub } from '../hooks/useWorkoutsHub';

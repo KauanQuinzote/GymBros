@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, ScrollView } from 'react-native';
+import { View, TouchableOpacity, ScrollView } from 'react-native';
+import { Text, TextInput } from '../../../shared/components/ui';
 import {
   MEME_SOUNDBOARD,
   SOUNDBOARD_CATEGORIES,

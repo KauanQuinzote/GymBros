@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { Plus } from 'lucide-react-native';
 import { CardioLogEntry, CardioModality } from '../../../shared/types';
 import { CardioMetricValues, CardioService } from '../services/cardioService';

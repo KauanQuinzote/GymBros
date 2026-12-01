@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, Animated, Platform } from 'react-native';
+import { View, TouchableOpacity, Animated, Platform } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { BroPresenceState } from '../../auth/context/AuthContext';
 
 interface BroPresenceCardProps {

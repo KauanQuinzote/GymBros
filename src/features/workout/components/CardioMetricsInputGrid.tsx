@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TextInput } from 'react-native';
+import { View } from 'react-native';
+import { Text, TextInput } from '../../../shared/components/ui';
 import { CardioModality } from '../../../shared/types';
 import { CardioMetricFactory, CardioMetricKey } from '../domain/cardio';
 import { CardioMetricValues, CardioService, parseMetric } from '../services/cardioService';
@@ -33,7 +34,7 @@ export const CardioMetricsInputGrid: React.FC<CardioMetricsInputGridProps> = ({
             </Text>
             <TextInput
               accessibilityLabel={`${field.label} em ${field.unit}`}
-              className={`bg-slate-900 text-white rounded-xl min-h-[44px] px-3 text-base font-bold border tabular-nums ${
+              className={`bg-slate-900 text-white rounded-xl min-h-[44px] px-3 text-xl font-num border tabular-nums ${
                 errors[field.key] ? 'border-rose-500' : 'border-slate-800'
               }`}
               keyboardType="numeric"
@@ -50,7 +51,7 @@ export const CardioMetricsInputGrid: React.FC<CardioMetricsInputGridProps> = ({
       {definition.derivesPace && (
         <View className="flex-row items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3 min-h-[44px]">
           <Text className="text-slate-400 text-xs font-semibold">Ritmo (pace)</Text>
-          <Text className="text-emerald-400 text-base font-bold tabular-nums">
+          <Text className="text-emerald-400 text-lg font-num tabular-nums">
             {pace ? `${pace} min/km` : '--:--'}
           </Text>
         </View>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, ScrollView, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { HeaderBar } from '../../../shared/components/HeaderBar';
 import { CHILLING_NUDGES } from '../data/nudges';
 import { useChilling } from '../context/ChillingContext';

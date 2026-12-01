@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { SetType } from '../../../shared/types';
 import { SET_TYPE_META } from '../domain/setTypes';
 

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, TouchableOpacity, View } from 'react-native';
+import { Text } from './ui';
 import { Bell } from 'lucide-react-native';
 
 interface NotificationPermissionModalProps {

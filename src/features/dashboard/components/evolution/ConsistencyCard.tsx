@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../../../shared/components/ui';
 import { FrequencyBucket } from '../../../workout';
 import { formatNumber } from '../../utils/evolutionFormatters';
 import { BarChart } from './BarChart';

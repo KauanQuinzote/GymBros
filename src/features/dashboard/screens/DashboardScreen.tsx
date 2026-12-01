@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { HeaderBar } from '../../../shared/components/HeaderBar';
 import { SectionHeader } from '../../../shared/components/SectionHeader';
 import { useEvolutionDashboard } from '../hooks/useEvolutionDashboard';

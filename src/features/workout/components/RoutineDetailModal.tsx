@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Modal, ScrollView, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../../../shared/components/ui';
 import { Plus, Trash2, X } from 'lucide-react-native';
 import { WorkoutRoutine } from '../../../shared/types';
 import { RoutineExerciseRow } from './RoutineExerciseRow';

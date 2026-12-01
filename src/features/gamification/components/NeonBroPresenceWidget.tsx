@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView } from 'react-native';
+import { View, ScrollView } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { useAuth, BroPresenceState } from '../../auth/context/AuthContext';
 import { BroPresenceCard } from './BroPresenceCard';
 import { BroTelemetryModal } from './BroTelemetryModal';
