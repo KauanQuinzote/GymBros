@@ -45,7 +45,6 @@ describe('ChillingContext - Real-Time & Offline Taunts (Subagent Tester TDD)', (
         name: 'Kauan',
         initials: 'KQ',
         avatar_color: '#00F0FF',
-        pin_code: '1234',
         bro_points: 100,
         streak: 5,
       },
@@ -54,7 +53,6 @@ describe('ChillingContext - Real-Time & Offline Taunts (Subagent Tester TDD)', (
         name: 'Lucas',
         initials: 'LB',
         avatar_color: '#00FF66',
-        pin_code: '1234',
         bro_points: 80,
         streak: 2,
       },
@@ -62,11 +60,9 @@ describe('ChillingContext - Real-Time & Offline Taunts (Subagent Tester TDD)', (
       isPartnerOnline: true,
       partnerStatus: 'ONLINE',
       onlineBros: [],
-      loginWithPin: jest.fn(),
       logout: jest.fn(),
       addBroPoints: jest.fn(),
       incrementStreak: jest.fn(),
-      registerProfile: jest.fn(),
       loadProfiles: jest.fn(),
       trackPresenceStatus: jest.fn(),
       authUserId: null,
@@ -100,7 +96,7 @@ describe('ChillingContext - Real-Time & Offline Taunts (Subagent Tester TDD)', (
       sender_name: 'Lucas',
       sender_initials: 'LB',
       receiver_id: 'user-sender',
-      nudge_text: 'Tá dormindo na academia?',
+      nudge_text: 'TÃ¡ dormindo na academia?',
       category: 'pesado',
       read_at: null,
       created_at: new Date().toISOString(),
@@ -124,7 +120,7 @@ describe('ChillingContext - Real-Time & Offline Taunts (Subagent Tester TDD)', (
       expect(result.current.activeIncomingNudge).not.toBeNull();
     });
 
-    expect(result.current.activeIncomingNudge?.nudge_text).toBe('Tá dormindo na academia?');
+    expect(result.current.activeIncomingNudge?.nudge_text).toBe('TÃ¡ dormindo na academia?');
   });
 
   it('should update read_at timestamp in Supabase when dismissing incoming nudge', async () => {

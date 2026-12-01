@@ -1,109 +1,129 @@
+
 /**
  * @jest-environment jsdom
  */
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { BroProfile } from '../../../shared/types';
-import { CreateProfileModal } from '../components/CreateProfileModal';
-import { PinLoginModal } from '../components/PinLoginModal';
+import { ProfileSelectScreen } from '../screens/ProfileSelectScreen';
+import { useAuth } from '../context/AuthContext';
 
-jest.mock('lucide-react-native', () => ({
-  Delete: () => null,
-  UserPlus: () => null,
-  X: () => null,
+jest.mock('../context/AuthContext', () => ({
+  useAuth: jest.fn(),
 }));
 
-const profile: BroProfile = {
-  id: 'profile-1',
-  name: 'Ana Silva',
-  initials: 'AS',
-  avatar_color: '#0A84FF',
-  pin_code: '1234',
-  bro_points: 20,
-  streak: 2,
-};
+jest.mock('lucide-react-native', () => ({
+  Dumbbell: () => null,
+  Mail: () => null,
+  Lock: () => null,
+  User: () => null,
+}));
 
-describe('Auth components - PIN e cadastro', () => {
-  it('chama o sucesso ao digitar o PIN correto de quatro dígitos', () => {
-    const onSuccess = jest.fn();
-    render(
-      <PinLoginModal
-        visible
-        profile={profile}
-        onClose={jest.fn()}
-        onSuccess={onSuccess}
-      />
-    );
+const mockSignUp = jest.fn();
+const mockSignIn = jest.fn();
 
-    for (const digit of ['1', '2', '3', '4']) {
-      fireEvent.click(screen.getByText(digit));
-    }
+describe('Autenticação - cadastro unificado', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
 
-    expect(onSuccess).toHaveBeenCalledWith(profile.id, profile.pin_code);
-    expect(screen.queryByText('PIN incorreto. Tente novamente.')).toBeNull();
+    jest.mocked(useAuth).mockReturnValue({
+      signUpWithEmail: mockSignUp,
+      signInWithEmail: mockSignIn,
+    } as any);
   });
 
-  it('mostra erro e permite tentar novamente quando o PIN está incorreto', () => {
-    const onSuccess = jest.fn();
-    render(
-      <PinLoginModal
-        visible
-        profile={profile}
-        onClose={jest.fn()}
-        onSuccess={onSuccess}
-      />
-    );
+  it('exibe login por e-mail e senha', () => {
+    render(<ProfileSelectScreen />);
 
-    for (const digit of ['0', '0', '0', '0']) {
-      fireEvent.click(screen.getByText(digit));
-    }
-
-    expect(screen.getByText('PIN incorreto. Tente novamente.')).toBeTruthy();
-    expect(onSuccess).not.toHaveBeenCalled();
-
-    for (const digit of ['1', '2', '3', '4']) {
-      fireEvent.click(screen.getByText(digit));
-    }
-
-    expect(onSuccess).toHaveBeenCalledWith(profile.id, profile.pin_code);
-    expect(screen.queryByText('PIN incorreto. Tente novamente.')).toBeNull();
+    expect(screen.getByPlaceholderText('Seu e-mail')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Sua senha')).toBeTruthy();
+    expect(screen.getByText('Entrar')).toBeTruthy();
   });
 
-  it('impede cadastro sem nome ou PIN completo e envia os dados do novo perfil', async () => {
-    const onSubmit = jest.fn().mockResolvedValue(undefined);
-    const onClose = jest.fn();
-    render(<CreateProfileModal visible onClose={onClose} onSubmit={onSubmit} />);
+  it('permite alternar entre login e criação de conta', () => {
+    render(<ProfileSelectScreen />);
 
-    const submitButton = screen.getByText('Cadastrar Bro');
-    fireEvent.click(submitButton);
-    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Criar conta'));
 
-    fireEvent.change(screen.getByPlaceholderText('Nome Completo'), {
-      target: { value: ' Bruno Costa ' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('E-mail'), {
-      target: { value: ' bruno@example.com ' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('PIN de Acesso (4 dígitos)'), {
-      target: { value: '123' },
-    });
-    fireEvent.click(submitButton);
-    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('Criar minha conta')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Nome completo')).toBeTruthy();
+  });
 
-    fireEvent.change(screen.getByPlaceholderText('PIN de Acesso (4 dígitos)'), {
-      target: { value: '5678' },
+  it('valida e-mail e senha obrigatórios', async () => {
+    render(<ProfileSelectScreen />);
+
+    fireEvent.click(screen.getByText('Entrar'));
+
+    expect(
+      await screen.findByText('Informe seu e-mail e sua senha.')
+    ).toBeTruthy();
+
+    expect(mockSignIn).not.toHaveBeenCalled();
+  });
+
+  it('envia os dados do cadastro com a cor selecionada', async () => {
+    mockSignUp.mockResolvedValue(undefined);
+
+    render(<ProfileSelectScreen />);
+
+    fireEvent.click(screen.getByText('Criar conta'));
+
+    fireEvent.change(screen.getByPlaceholderText('Nome completo'), {
+      target: { value: 'Ana Silva' },
     });
-    fireEvent.click(submitButton);
+
+    fireEvent.change(screen.getByPlaceholderText('Seu e-mail'), {
+      target: { value: 'ana@example.com' },
+    });
+
+    fireEvent.change(screen.getByPlaceholderText('Sua senha'), {
+      target: { value: 'senha123' },
+    });
+
+    fireEvent.change(screen.getByPlaceholderText('Confirmar senha'), {
+      target: { value: 'senha123' },
+    });
+
+    fireEvent.click(screen.getByLabelText('Cor #30D158'));
+
+    fireEvent.click(screen.getByText('Criar minha conta'));
 
     await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledWith({
-        name: 'Bruno Costa',
-        email: 'bruno@example.com',
-        pin_code: '5678',
-        initials: 'BC',
-        avatar_color: '#0A84FF',
+      expect(mockSignUp).toHaveBeenCalledWith({
+        name: 'Ana Silva',
+        email: 'ana@example.com',
+        password: 'senha123',
+        initials: 'AS',
+        avatar_color: '#30D158',
       });
     });
-    expect(onClose).toHaveBeenCalled();
+
+    expect(
+      await screen.findByText(
+        'Cadastro realizado! Verifique seu e-mail para confirmar sua conta. Depois, faça login.'
+      )
+    ).toBeTruthy();
+  });
+
+  it('realiza login com e-mail e senha', async () => {
+    mockSignIn.mockResolvedValue(undefined);
+
+    render(<ProfileSelectScreen />);
+
+    fireEvent.change(screen.getByPlaceholderText('Seu e-mail'), {
+      target: { value: 'ana@example.com' },
+    });
+
+    fireEvent.change(screen.getByPlaceholderText('Sua senha'), {
+      target: { value: 'senha123' },
+    });
+
+    fireEvent.click(screen.getByText('Entrar'));
+
+    await waitFor(() => {
+      expect(mockSignIn).toHaveBeenCalledWith(
+        'ana@example.com',
+        'senha123'
+      );
+    });
   });
 });

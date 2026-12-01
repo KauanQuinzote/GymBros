@@ -1,14 +1,17 @@
-import { setNotificationHandler } from 'expo-notifications/build/NotificationsHandler';
-import { scheduleNotificationAsync } from 'expo-notifications/build/scheduleNotificationAsync';
-import { setNotificationChannelAsync } from 'expo-notifications/build/setNotificationChannelAsync';
-import { getPermissionsAsync, requestPermissionsAsync } from 'expo-notifications/build/NotificationPermissions';
-import { AndroidImportance } from 'expo-notifications/build/NotificationChannelManager.types';
+
+import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-// Configuração padrão de exibição em primeiro plano
+type GymBrosPermissionResponse = {
+  status: string;
+  ios?: {
+    status: number;
+  };
+};
+
 if (Platform.OS !== 'web') {
   try {
-    setNotificationHandler({
+    Notifications.setNotificationHandler({
       handleNotification: async () => ({
         shouldShowAlert: true,
         shouldPlaySound: true,
@@ -17,19 +20,20 @@ if (Platform.OS !== 'web') {
         shouldShowList: true,
       }),
     });
-  } catch (err) {
-    console.warn('Falha ao configurar handler de notificações:', err);
+  } catch (error) {
+    console.warn('Falha ao configurar handler de notificações:', error);
   }
 }
 
 export class NotificationService {
   private static isInitialized = false;
+  private static permissionGranted = false;
 
-  /**
-   * Configura o canal de notificação para Android e solicita permissões
-   */
   public static async init(): Promise<boolean> {
-    if (this.isInitialized) return true;
+    if (this.isInitialized) {
+      return this.permissionGranted;
+    }
+
     if (Platform.OS === 'web') {
       this.isInitialized = true;
       return false;
@@ -38,53 +42,81 @@ export class NotificationService {
     try {
       if (Platform.OS === 'android') {
         try {
-          await setNotificationChannelAsync('gymbros_workouts', {
-            name: 'Treinos da Equipe',
-            importance: AndroidImportance.HIGH,
-            vibrationPattern: [0, 250, 250, 250],
-            lightColor: '#0A84FF',
-            sound: 'default',
-          });
-        } catch (channelError) {
-          // No Expo Go ou em ambientes sem NotificationsChannelsProvider nativo registrado
-          console.warn('Canal de notificação Android ignorado:', channelError);
+          await Notifications.setNotificationChannelAsync(
+            'gymbros_workouts',
+            {
+              name: 'Treinos da Equipe',
+              importance: Notifications.AndroidImportance.HIGH,
+              vibrationPattern: [0, 250, 250, 250],
+              lightColor: '#0A84FF',
+              sound: 'default',
+            }
+          );
+        } catch (error) {
+          console.warn(
+            'Falha ao configurar canal Android:',
+            error
+          );
         }
       }
 
-      const { status: existingStatus } = await getPermissionsAsync();
-      let finalStatus = existingStatus;
+      const existingPermissions =
+        (await Notifications.getPermissionsAsync()) as unknown as GymBrosPermissionResponse;
 
-      if (existingStatus !== 'granted') {
-        const { status } = await requestPermissionsAsync();
-        finalStatus = status;
+      let finalPermissions = existingPermissions;
+
+      if (existingPermissions.status !== 'granted') {
+        finalPermissions =
+          (await Notifications.requestPermissionsAsync()) as unknown as GymBrosPermissionResponse;
       }
 
+      const isGranted =
+        finalPermissions.status === 'granted' ||
+        (
+          Platform.OS === 'ios' &&
+          finalPermissions.ios?.status ===
+            Notifications.IosAuthorizationStatus.PROVISIONAL
+        );
+
+      this.permissionGranted = isGranted;
       this.isInitialized = true;
-      return finalStatus === 'granted';
+
+      return isGranted;
     } catch (error) {
-      console.warn('Erro ao inicializar serviço de notificações:', error);
+      console.warn(
+        'Erro ao inicializar notificações:',
+        error
+      );
+
       return false;
     }
   }
 
-  /**
-   * Dispara uma notificação nativa quando outro bro inicia o treino
-   */
-  public static async notifyWorkoutStarted(broName: string, routineName: string): Promise<void> {
+  public static async notifyWorkoutStarted(
+    broName: string,
+    routineName: string
+  ): Promise<void> {
     if (Platform.OS === 'web') return;
 
     try {
-      await scheduleNotificationAsync({
+      await Notifications.scheduleNotificationAsync({
         content: {
           title: 'GymBros - Treino Iniciado',
           body: `${broName} acabou de iniciar o treino de ${routineName}.`,
           sound: 'default',
-          data: { type: 'WORKOUT_STARTED', broName, routineName },
+          data: {
+            type: 'WORKOUT_STARTED',
+            broName,
+            routineName,
+          },
         },
-        trigger: null, // Dispara imediatamente
+        trigger: null,
       });
     } catch (error) {
-      console.warn('Erro ao agendar notificação de início de treino:', error);
+      console.warn(
+        'Erro ao agendar notificação:',
+        error
+      );
     }
   }
 }

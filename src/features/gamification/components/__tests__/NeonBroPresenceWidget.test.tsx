@@ -48,9 +48,9 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
 
   it('should render other community bros with respective status badges and exclude current logged in user', () => {
     const mockProfiles = [
-      { id: 'user-1', name: 'Kauan Quinzote', initials: 'KQ', avatar_color: '#00F0FF', pin_code: '1234', bro_points: 100, streak: 3 },
-      { id: 'bro-2', name: 'Lucas Bro', initials: 'LB', avatar_color: '#0A84FF', pin_code: '0000', bro_points: 50, streak: 1 },
-      { id: 'bro-3', name: 'Matheus Fit', initials: 'MF', avatar_color: '#00FF66', pin_code: '1111', bro_points: 200, streak: 5 },
+      { id: 'user-1', name: 'Kauan Quinzote', initials: 'KQ', avatar_color: '#00F0FF', bro_points: 100, streak: 3 },
+      { id: 'bro-2', name: 'Lucas Bro', initials: 'LB', avatar_color: '#0A84FF', bro_points: 50, streak: 1 },
+      { id: 'bro-3', name: 'Matheus Fit', initials: 'MF', avatar_color: '#00FF66', bro_points: 200, streak: 5 },
     ];
 
     const mockOnlineBros: BroPresenceState[] = [
@@ -83,11 +83,9 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
       isPartnerOnline: false,
       partnerStatus: 'OFFLINE',
       onlineBros: mockOnlineBros,
-      loginWithPin: jest.fn(),
       logout: jest.fn(),
       addBroPoints: jest.fn(),
       incrementStreak: jest.fn(),
-      registerProfile: jest.fn(),
       loadProfiles: jest.fn(),
       trackPresenceStatus: jest.fn(),
       authUserId: null,
@@ -103,7 +101,7 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
     expect(screen.getByText('COMUNIDADE DOS BROS')).toBeTruthy();
     expect(screen.getByText(/Monstro\(s\)/i)).toBeTruthy();
 
-    // Verifica que o próprio usuário NÃO aparece no carrossel de outros bros
+    // Verifica que o prÃ³prio usuÃ¡rio NÃƒO aparece no carrossel de outros bros
     expect(screen.queryByText('Kauan')).toBeNull();
 
     // Verifica que os outros membros aparecem no widget
@@ -117,8 +115,8 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
 
   it('should open telemetry modal with full workout details when clicking a training bro avatar', () => {
     const mockProfiles = [
-      { id: 'user-1', name: 'Kauan Quinzote', initials: 'KQ', avatar_color: '#00F0FF', pin_code: '1234', bro_points: 100, streak: 3 },
-      { id: 'bro-3', name: 'Matheus Fit', initials: 'MF', avatar_color: '#00FF66', pin_code: '1111', bro_points: 200, streak: 5 },
+      { id: 'user-1', name: 'Kauan Quinzote', initials: 'KQ', avatar_color: '#00F0FF', bro_points: 100, streak: 3 },
+      { id: 'bro-3', name: 'Matheus Fit', initials: 'MF', avatar_color: '#00FF66', bro_points: 200, streak: 5 },
     ];
 
     const mockTrainingBro: BroPresenceState = {
@@ -141,11 +139,9 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
       isPartnerOnline: true,
       partnerStatus: 'TRAINING',
       onlineBros: [mockTrainingBro],
-      loginWithPin: jest.fn(),
       logout: jest.fn(),
       addBroPoints: jest.fn(),
       incrementStreak: jest.fn(),
-      registerProfile: jest.fn(),
       loadProfiles: jest.fn(),
       trackPresenceStatus: jest.fn(),
       authUserId: null,
@@ -171,9 +167,9 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
 
   it('should not render profiles that are not members of the active community', () => {
     const mockProfiles = [
-      { id: 'user-1', name: 'Kauan Quinzote', initials: 'KQ', avatar_color: '#00F0FF', pin_code: '1234', bro_points: 100, streak: 3 },
-      { id: 'bro-2', name: 'Lucas Bro', initials: 'LB', avatar_color: '#0A84FF', pin_code: '0000', bro_points: 50, streak: 1 },
-      { id: 'outsider', name: 'Pedro Fora', initials: 'PF', avatar_color: '#00FF66', pin_code: '1111', bro_points: 10, streak: 0 },
+      { id: 'user-1', name: 'Kauan Quinzote', initials: 'KQ', avatar_color: '#00F0FF', bro_points: 100, streak: 3 },
+      { id: 'bro-2', name: 'Lucas Bro', initials: 'LB', avatar_color: '#0A84FF',  bro_points: 50, streak: 1 },
+      { id: 'outsider', name: 'Pedro Fora', initials: 'PF', avatar_color: '#00FF66', bro_points: 10, streak: 0 },
     ];
     mockedUseCommunity.mockReturnValue({ memberIds: new Set(['user-1', 'bro-2']) } as any);
     mockedUseAuth.mockReturnValue({

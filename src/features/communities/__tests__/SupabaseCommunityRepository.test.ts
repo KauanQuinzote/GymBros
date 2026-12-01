@@ -1,147 +1,365 @@
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SupabaseCommunityRepository } from '../repositories/SupabaseCommunityRepository';
 
-const row = {
-  id: 'c1',
-  name: 'Crossfit',
-  description: null,
+const community = {
+  id: 'community-1',
+  name: 'GymBros',
+  description: 'Comunidade de treino',
   invite_code: 'ABCD23',
-  created_by: 'ana',
-  created_at: '2026-11-24T10:00:00.000Z',
-};
-const community = { ...row, description: undefined };
-
-type Result = { data: unknown; error: { message: string } | null };
-
-const mockRpc = (result: Result) => {
-  const rpc = jest.fn().mockResolvedValue(result);
-  const repository = new SupabaseCommunityRepository({ rpc } as unknown as SupabaseClient);
-  return { rpc, repository };
+  created_by: 'profile-1',
+  created_at: '2026-12-01T10:00:00.000Z',
 };
 
-/** Query builder falso: encadeavel e "awaitable", como o do supabase-js. */
-const mockQuery = (result: Result) => {
-  const query = {
-    select: jest.fn(),
-    delete: jest.fn(),
-    eq: jest.fn(),
-    then: (resolve: (value: Result) => unknown) => Promise.resolve(result).then(resolve),
-  };
-  query.select.mockReturnValue(query);
-  query.delete.mockReturnValue(query);
-  query.eq.mockReturnValue(query);
-  const from = jest.fn().mockReturnValue(query);
-  const repository = new SupabaseCommunityRepository({ from } as unknown as SupabaseClient);
-  return { from, query, repository };
+const secondCommunity = {
+  ...community,
+  id: 'community-2',
+  name: 'Academia B',
+  invite_code: 'EFGH45',
 };
 
-const failure: Result = { data: null, error: { message: 'boom' } };
+const member = {
+  community_id: 'community-1',
+  user_id: 'profile-1',
+  role: 'admin',
+  joined_at: '2026-12-01T10:00:00.000Z',
+};
+
+const mockRpc = jest.fn();
+const mockFrom = jest.fn();
+
+let queryResponse: {
+  data: unknown;
+  error: { message: string } | null;
+};
+
+const mockQuery: any = {
+  select: jest.fn(),
+  delete: jest.fn(),
+  eq: jest.fn(),
+  then: jest.fn(),
+};
+
+mockQuery.select.mockReturnValue(mockQuery);
+mockQuery.delete.mockReturnValue(mockQuery);
+mockQuery.eq.mockReturnValue(mockQuery);
+
+mockQuery.then.mockImplementation(
+  (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
+    Promise.resolve(queryResponse).then(resolve, reject)
+);
+
+jest.mock('../repositories/InMemoryCommunityRepository', () => ({
+  parseCreatePayload: jest.fn((payload) => ({
+    name: payload.name.trim(),
+    description: payload.description,
+    created_by: payload.created_by,
+  })),
+  parseJoinPayload: jest.fn((payload) => ({
+    invite_code: payload.invite_code.trim().toUpperCase(),
+    user_id: payload.user_id,
+  })),
+  invalidInviteCodeError: jest.fn(
+    () => new Error('INVALID_INVITE_CODE')
+  ),
+}));
 
 describe('SupabaseCommunityRepository', () => {
-  it('should create through the create_community rpc', async () => {
-    const { rpc, repository } = mockRpc({ data: row, error: null });
+  let repository: SupabaseCommunityRepository;
 
-    await expect(repository.create({ name: '  Crossfit ', created_by: 'ana' })).resolves.toEqual(community);
-    expect(rpc).toHaveBeenCalledWith('create_community', {
-      p_name: 'Crossfit',
-      p_description: null,
-      p_user_id: 'ana',
-    });
-  });
+  beforeEach(() => {
+    jest.clearAllMocks();
 
-  it('should join through the join_community rpc with a normalized code', async () => {
-    const { rpc, repository } = mockRpc({ data: row, error: null });
-
-    await expect(repository.join({ invite_code: ' abc d23', user_id: 'bia' })).resolves.toEqual(community);
-    expect(rpc).toHaveBeenCalledWith('join_community', { p_invite_code: 'ABCD23', p_user_id: 'bia' });
-  });
-
-  it('should validate input before calling the rpc', async () => {
-    const { rpc, repository } = mockRpc({ data: row, error: null });
-
-    await expect(repository.create({ name: 'ab', created_by: 'ana' })).rejects.toMatchObject({
-      code: 'INVALID_INPUT',
-    });
-    await expect(repository.join({ invite_code: 'abc', user_id: 'bia' })).rejects.toMatchObject({
-      code: 'INVALID_INPUT',
-    });
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it('should map the INVALID_INVITE_CODE database error', async () => {
-    const { repository } = mockRpc({ data: null, error: { message: 'P0002: INVALID_INVITE_CODE' } });
-
-    await expect(repository.join({ invite_code: 'ZZZZZZ', user_id: 'bia' })).rejects.toMatchObject({
-      code: 'INVALID_INVITE_CODE',
-      message: 'Código de convite inválido',
-    });
-  });
-
-  it('should map other rpc errors to UNKNOWN', async () => {
-    const { repository } = mockRpc(failure);
-
-    await expect(repository.create({ name: 'Crossfit', created_by: 'ana' })).rejects.toMatchObject({
-      code: 'UNKNOWN',
-    });
-    await expect(repository.join({ invite_code: 'ABCD23', user_id: 'bia' })).rejects.toMatchObject({
-      code: 'UNKNOWN',
-    });
-  });
-
-  it('should treat an empty rpc response as UNKNOWN', async () => {
-    const { repository } = mockRpc({ data: null, error: null });
-
-    await expect(repository.create({ name: 'Crossfit', created_by: 'ana' })).rejects.toMatchObject({
-      code: 'UNKNOWN',
-    });
-  });
-
-  it('should list my communities sorted by name', async () => {
-    const { from, query, repository } = mockQuery({
-      data: [
-        { communities: { ...row, id: 'z', name: 'Zeta' } },
-        { communities: { ...row, id: 'a', name: 'alfa' } },
-        { communities: null },
-      ],
+    queryResponse = {
+      data: null,
       error: null,
+    };
+
+    mockFrom.mockReturnValue(mockQuery);
+
+    const client = {
+      rpc: mockRpc,
+      from: mockFrom,
+    } as unknown as SupabaseClient;
+
+    repository = new SupabaseCommunityRepository(client);
+  });
+
+  describe('create', () => {
+    it('creates a community using the authenticated RPC contract', async () => {
+      mockRpc.mockResolvedValue({
+        data: community,
+        error: null,
+      });
+
+      const result = await repository.create({
+        name: ' GymBros ',
+        description: 'Comunidade de treino',
+        created_by: 'client-profile-id',
+      } as any);
+
+      expect(mockRpc).toHaveBeenCalledWith('create_community', {
+        p_name: 'GymBros',
+        p_description: 'Comunidade de treino',
+      });
+
+      expect(result.id).toBe('community-1');
     });
 
-    const result = await repository.listForUser('ana');
+    it('sends null when description is omitted', async () => {
+      mockRpc.mockResolvedValue({
+        data: community,
+        error: null,
+      });
 
-    expect(result.map((c) => c.name)).toEqual(['alfa', 'Zeta']);
-    expect(result[0].description).toBeUndefined();
-    expect(from).toHaveBeenCalledWith('community_members');
-    expect(query.select).toHaveBeenCalledWith('communities(*)');
-    expect(query.eq).toHaveBeenCalledWith('user_id', 'ana');
+      await repository.create({
+        name: 'GymBros',
+        created_by: 'profile-1',
+      } as any);
+
+      expect(mockRpc).toHaveBeenCalledWith('create_community', {
+        p_name: 'GymBros',
+        p_description: null,
+      });
+    });
+
+    it('does not send the client-provided user ID', async () => {
+      mockRpc.mockResolvedValue({
+        data: community,
+        error: null,
+      });
+
+      await repository.create({
+        name: 'GymBros',
+        created_by: 'attacker-profile',
+      } as any);
+
+      const [, args] = mockRpc.mock.calls[0];
+
+      expect(args).not.toHaveProperty('p_user_id');
+      expect(args).not.toHaveProperty('user_id');
+    });
+
+    it('throws when community creation fails', async () => {
+      mockRpc.mockResolvedValue({
+        data: null,
+        error: { message: 'CREATE_ERROR' },
+      });
+
+      await expect(
+        repository.create({
+          name: 'GymBros',
+          created_by: 'profile-1',
+        } as any)
+      ).rejects.toThrow('CREATE_ERROR');
+    });
   });
 
-  it('should list the members of a community', async () => {
-    const member = { community_id: 'c1', user_id: 'ana', role: 'admin', joined_at: row.created_at };
-    const { from, query, repository } = mockQuery({ data: [member], error: null });
+  describe('join', () => {
+    it('joins using a normalized invite code', async () => {
+      mockRpc.mockResolvedValue({
+        data: community,
+        error: null,
+      });
 
-    await expect(repository.listMembers('c1')).resolves.toEqual([member]);
-    expect(from).toHaveBeenCalledWith('community_members');
-    expect(query.eq).toHaveBeenCalledWith('community_id', 'c1');
+      const result = await repository.join({
+        invite_code: ' abcd23 ',
+        user_id: 'profile-1',
+      } as any);
+
+      expect(mockRpc).toHaveBeenCalledWith('join_community', {
+        p_invite_code: 'ABCD23',
+      });
+
+      expect(result.id).toBe('community-1');
+    });
+
+    it('does not send the client-provided user ID', async () => {
+      mockRpc.mockResolvedValue({
+        data: community,
+        error: null,
+      });
+
+      await repository.join({
+        invite_code: 'ABCD23',
+        user_id: 'attacker-profile',
+      } as any);
+
+      const [, args] = mockRpc.mock.calls[0];
+
+      expect(args).not.toHaveProperty('p_user_id');
+      expect(args).not.toHaveProperty('user_id');
+    });
+
+    it('throws the invalid invite code error', async () => {
+      mockRpc.mockResolvedValue({
+        data: null,
+        error: { message: 'INVALID_INVITE_CODE' },
+      });
+
+      await expect(
+        repository.join({
+          invite_code: 'INVALID',
+          user_id: 'profile-1',
+        } as any)
+      ).rejects.toThrow('INVALID_INVITE_CODE');
+    });
+
+    it('throws when joining fails for another reason', async () => {
+      mockRpc.mockResolvedValue({
+        data: null,
+        error: { message: 'JOIN_ERROR' },
+      });
+
+      await expect(
+        repository.join({
+          invite_code: 'ABCD23',
+          user_id: 'profile-1',
+        } as any)
+      ).rejects.toThrow('JOIN_ERROR');
+    });
   });
 
-  it('should leave by deleting only my membership', async () => {
-    const { from, query, repository } = mockQuery({ data: null, error: null });
+  describe('listForUser', () => {
+    it('lists communities without trusting the supplied user ID', async () => {
+      queryResponse = {
+        data: [
+          { communities: secondCommunity },
+          { communities: community },
+        ],
+        error: null,
+      };
 
-    await repository.leave('c1', 'ana');
+      const result = await repository.listForUser('attacker-profile');
 
-    expect(from).toHaveBeenCalledWith('community_members');
-    expect(query.delete).toHaveBeenCalled();
-    expect(query.eq.mock.calls).toEqual([
-      ['community_id', 'c1'],
-      ['user_id', 'ana'],
-    ]);
+      expect(mockFrom).toHaveBeenCalledWith('community_members');
+      expect(mockQuery.select).toHaveBeenCalledWith('communities(*)');
+
+      expect(mockQuery.eq).not.toHaveBeenCalled();
+
+      expect(result.map((item) => item.name)).toEqual([
+        'Academia B',
+        'GymBros',
+      ]);
+    });
+
+    it('returns an empty array when there are no communities', async () => {
+      queryResponse = {
+        data: [],
+        error: null,
+      };
+
+      expect(await repository.listForUser('profile-1')).toEqual([]);
+    });
+
+    it('ignores null community relationships', async () => {
+      queryResponse = {
+        data: [
+          { communities: null },
+          { communities: community },
+        ],
+        error: null,
+      };
+
+      const result = await repository.listForUser('profile-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('community-1');
+    });
+
+    it('throws when listing communities fails', async () => {
+      queryResponse = {
+        data: null,
+        error: { message: 'LIST_ERROR' },
+      };
+
+      await expect(
+        repository.listForUser('profile-1')
+      ).rejects.toThrow('LIST_ERROR');
+    });
   });
 
-  it('should map query errors to UNKNOWN', async () => {
-    const { repository } = mockQuery(failure);
+  describe('listMembers', () => {
+    it('lists members of a community', async () => {
+      queryResponse = {
+        data: [member],
+        error: null,
+      };
 
-    await expect(repository.listForUser('ana')).rejects.toMatchObject({ code: 'UNKNOWN' });
-    await expect(repository.listMembers('c1')).rejects.toMatchObject({ code: 'UNKNOWN' });
-    await expect(repository.leave('c1', 'ana')).rejects.toMatchObject({ code: 'UNKNOWN' });
+      const result = await repository.listMembers('community-1');
+
+      expect(mockFrom).toHaveBeenCalledWith('community_members');
+      expect(mockQuery.eq).toHaveBeenCalledWith(
+        'community_id',
+        'community-1'
+      );
+
+      expect(result).toEqual([member]);
+    });
+
+    it('returns an empty array when there are no members', async () => {
+      queryResponse = {
+        data: [],
+        error: null,
+      };
+
+      expect(
+        await repository.listMembers('community-1')
+      ).toEqual([]);
+    });
+
+    it('throws when listing members fails', async () => {
+      queryResponse = {
+        data: null,
+        error: { message: 'MEMBERS_ERROR' },
+      };
+
+      await expect(
+        repository.listMembers('community-1')
+      ).rejects.toThrow('MEMBERS_ERROR');
+    });
+  });
+
+  describe('leave', () => {
+    it('leaves using the authenticated RPC contract', async () => {
+      mockRpc.mockResolvedValue({
+        data: null,
+        error: null,
+      });
+
+      await repository.leave('community-1', 'profile-1');
+
+      expect(mockRpc).toHaveBeenCalledWith('leave_community', {
+        p_community_id: 'community-1',
+      });
+    });
+
+    it('does not send the client-provided user ID', async () => {
+      mockRpc.mockResolvedValue({
+        data: null,
+        error: null,
+      });
+
+      await repository.leave(
+        'community-1',
+        'attacker-profile'
+      );
+
+      const [, args] = mockRpc.mock.calls[0];
+
+      expect(args).not.toHaveProperty('p_user_id');
+      expect(args).not.toHaveProperty('user_id');
+    });
+
+    it('throws when leaving fails', async () => {
+      mockRpc.mockResolvedValue({
+        data: null,
+        error: { message: 'LEAVE_ERROR' },
+      });
+
+      await expect(
+        repository.leave('community-1', 'profile-1')
+      ).rejects.toThrow('LEAVE_ERROR');
+    });
   });
 });
