@@ -1,8 +1,11 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import { Dumbbell, CheckCircle2 } from 'lucide-react-native';
+import { View } from 'react-native';
+import { Text } from '../../../shared/components/ui';
+import { Dumbbell } from 'lucide-react-native';
 import { ExerciseDefinition, WorkoutSetLog } from '../../../shared/types';
 import { computeExerciseProgress } from '../utils/workoutFormatters';
+import { SetRowItem } from './SetRowItem';
+import { usePreviousExerciseLogs } from '../hooks/usePreviousExerciseLogs';
 
 interface ActiveExerciseTableProps {
   currentExercise: ExerciseDefinition;
@@ -15,6 +18,12 @@ export const ActiveExerciseTable: React.FC<ActiveExerciseTableProps> = ({
   logsForCurrentExercise,
   lastHistoryText,
 }) => {
+  const previousLogs = usePreviousExerciseLogs(currentExercise.name, logsForCurrentExercise[0]?.session_id);
+  const workingLogs = logsForCurrentExercise.filter((l) => l.set_type !== 'warmup' && l.set_type !== 'feeder');
+  const previousFor = (log: WorkoutSetLog) => {
+    const idx = workingLogs.indexOf(log);
+    return idx >= 0 ? previousLogs[idx] ?? null : null;
+  };
   const { completed, target, ratio, isDone } = computeExerciseProgress(
     logsForCurrentExercise,
     currentExercise.name,
@@ -30,7 +39,7 @@ export const ActiveExerciseTable: React.FC<ActiveExerciseTableProps> = ({
             {currentExercise.name}
           </Text>
         </View>
-        <Text className={`text-xs font-bold tabular-nums ${isDone ? 'text-emerald-400' : 'text-blue-500'}`}>
+        <Text className={`text-base font-num tabular-nums ${isDone ? 'text-emerald-400' : 'text-blue-500'}`}>
           {completed}/{target} séries
         </Text>
       </View>
@@ -54,22 +63,15 @@ export const ActiveExerciseTable: React.FC<ActiveExerciseTableProps> = ({
 
       <View className="bg-slate-950 rounded-2xl p-4 border border-slate-800">
         <View className="flex-row justify-between pb-2 border-b border-slate-800">
-          <Text className="text-slate-400 text-xs font-semibold flex-1 text-center">Série</Text>
-          <Text className="text-slate-400 text-xs font-semibold flex-1 text-center">Carga</Text>
-          <Text className="text-slate-400 text-xs font-semibold flex-1 text-center">Reps</Text>
-          <Text className="text-slate-400 text-xs font-semibold flex-1 text-center">Status</Text>
+          {['Série', 'Anterior', 'Kg', 'Reps', 'Status'].map((label) => (
+            <Text key={label} className="text-slate-400 text-[11px] font-semibold uppercase tracking-widest flex-1 text-center">
+              {label}
+            </Text>
+          ))}
         </View>
 
         {logsForCurrentExercise.map((log) => (
-          <View key={log.id} className="flex-row justify-between items-center py-2 border-b border-slate-800">
-            <Text className="text-blue-500 text-sm font-bold flex-1 text-center tabular-nums">#{log.set_number}</Text>
-            <Text className="text-slate-50 text-sm font-medium flex-1 text-center tabular-nums">{log.weight_kg} kg</Text>
-            <Text className="text-slate-50 text-sm font-medium flex-1 text-center tabular-nums">{log.reps} reps</Text>
-            <View className="flex-1 flex-row justify-center items-center gap-1">
-              {log.is_pr && <Text className="text-amber-400 text-[10px] font-bold">PR</Text>}
-              <CheckCircle2 className="text-emerald-400" size={16} />
-            </View>
-          </View>
+          <SetRowItem key={log.id} log={log} previous={previousFor(log)} />
         ))}
 
         {logsForCurrentExercise.length === 0 && (

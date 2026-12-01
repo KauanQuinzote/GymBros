@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { Plus, Key } from 'lucide-react-native';
 import { CreateCommunitySheet } from './CreateCommunitySheet';
 import { JoinCommunitySheet } from './JoinCommunitySheet';

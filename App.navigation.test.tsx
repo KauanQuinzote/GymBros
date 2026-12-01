@@ -57,6 +57,10 @@ jest.mock('./src/shared/services/notifications', () => ({
   },
 }));
 
+jest.mock('./src/shared/components/NotificationPermissionGate', () => ({
+  NotificationPermissionGate: () => null,
+}));
+
 jest.mock('react-native-safe-area-context', () => {
   const React = require('react');
 
@@ -169,6 +173,13 @@ jest.mock('./src/features/dashboard', () => {
           'Atalho: Chilling'
         )
       ),
+    DashboardScreen: ({ onNavigateToWorkout }: { onNavigateToWorkout?: () => void }) =>
+      React.createElement(
+        'div',
+        null,
+        React.createElement('h1', null, 'Tela de evolução'),
+        React.createElement('button', { onClick: onNavigateToWorkout }, 'Atalho Evolução: Treinos')
+      ),
   };
 });
 
@@ -192,7 +203,6 @@ jest.mock('./src/features/chilling', () => ({
 
 jest.mock('lucide-react-native', () => {
   const Icon = () => null;
-
   return new Proxy(
     { __esModule: true },
     {
@@ -223,12 +233,18 @@ describe('App - navegação depois da autenticação', () => {
     expect(screen.getByText('Tela de treinos')).toBeTruthy();
   });
 
-  it('navega pelas quatro abas principais', () => {
+  it('navega pelas quatro abas principais', async () => {
     render(<App />);
 
     fireEvent.click(screen.getByText('Treinos'));
     expect(screen.getByText('Tela de treinos')).toBeTruthy();
 
+    fireEvent.click(screen.getByText('Evolução'));
+    expect(await screen.findByText('Tela de evolução')).toBeTruthy();
+    fireEvent.click(screen.getByText('Atalho Evolução: Treinos'));
+    expect(await screen.findByText('Tela de treinos')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Home'));
     fireEvent.click(screen.getByText('Chilling'));
     expect(screen.getByText('Tela Chilling')).toBeTruthy();
 

@@ -13,6 +13,15 @@ import {
   supabase,
   isSupabaseConfigured,
 } from '../../../shared/services/supabaseClient';
+import { persistProfileStats, ProfileStats } from '../services/persistProfileStats';
+import {
+  PendingStatField,
+  clearPendingStats,
+  getPendingStats,
+  markPendingStats,
+} from '../services/pendingProfileStats';
+import { toLocalDateString } from '../../../shared/utils/localDate';
+import { computeNextStreak } from '../domain/computeNextStreak';
 
 export type PartnerPresenceStatus = 'ONLINE' | 'TRAINING' | 'OFFLINE';
 
@@ -74,17 +83,64 @@ const getPresenceChannelName = (
 
 export const getPresenceChannelNamePublic = getPresenceChannelName;
 
-const AuthContext = createContext<AuthContextType>(
-  {} as AuthContextType
-);
+const STAT_FIELDS: PendingStatField[] = ['bro_points', 'streak', 'last_workout_date'];
+
+/**
+ * Envia pontos/streak ao Supabase e registra o resultado (issue #42): campos que falharam ficam
+ * pendentes para reenvio ao reabrir o app; campos gravados com sucesso deixam de estar pendentes.
+ */
+const syncProfileStats = async (profileId: string, stats: ProfileStats): Promise<void> => {
+  const fields = STAT_FIELDS.filter((f) => f in stats);
+  if (fields.length === 0) return;
+  const ok = await persistProfileStats(profileId, stats);
+  if (!ok) {
+    await markPendingStats(profileId, fields);
+    return;
+  }
+  // So deixa de estar pendente o campo cujo valor local ainda e o que foi gravado: se um treino
+  // mais novo mudou o valor (e falhou) enquanto esta gravacao estava na rede, a pendencia continua.
+  const local = (await LocalStorageService.getProfiles()).find((p) => p.id === profileId);
+  const confirmed = local ? fields.filter((f) => local[f] === stats[f]) : fields;
+  if (confirmed.length > 0) await clearPendingStats(profileId, confirmed);
+};
+
+/**
+ * Perfis vindos do servidor recebem por cima os valores locais dos campos que nao chegaram ao
+ * Supabase (sem isso o valor antigo do servidor apagaria os pontos ganhos offline). Devolve tambem
+ * o que precisa ser reenviado.
+ */
+const applyPendingStats = async (
+  serverProfiles: BroProfile[]
+): Promise<{ merged: BroProfile[]; toResend: Array<{ id: string; stats: ProfileStats }> }> => {
+  const pending = await getPendingStats();
+  if (Object.keys(pending).length === 0) return { merged: serverProfiles, toResend: [] };
+
+  const localProfiles = await LocalStorageService.getProfiles();
+  const toResend: Array<{ id: string; stats: ProfileStats }> = [];
+  const merged = serverProfiles.map((serverProfile) => {
+    const fields = pending[serverProfile.id];
+    const local = localProfiles.find((p) => p.id === serverProfile.id);
+    if (!fields?.length || !local) return serverProfile;
+    const stats: ProfileStats = {};
+    fields.forEach((f) => {
+      (stats as Record<string, unknown>)[f] = local[f];
+    });
+    toResend.push({ id: serverProfile.id, stats });
+    return { ...serverProfile, ...stats };
+  });
+  return { merged, toResend };
+};
+
+const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
 export const AuthProvider: React.FC<{
   children: React.ReactNode;
 }> = ({ children }) => {
   const [profiles, setProfiles] = useState<BroProfile[]>([]);
-  const [activeProfile, setActiveProfile] =
-    useState<BroProfile | null>(null);
-
+  // Copia sempre atualizada de `profiles` para mutacoes encadeadas no mesmo render
+  const profilesRef = useRef<BroProfile[]>([]);
+  profilesRef.current = profiles;
+  const [activeProfile, setActiveProfile] = useState<BroProfile | null>(null);
   const [isPartnerOnline, setIsPartnerOnline] = useState(false);
   const [partnerStatus, setPartnerStatus] =
     useState<PartnerPresenceStatus>('OFFLINE');
@@ -108,7 +164,7 @@ export const AuthProvider: React.FC<{
 
   // Recupera e acompanha a sessão do Supabase Auth.
   useEffect(() => {
-    if (!supabase) {
+    if (!supabase?.auth) {
       setIsLoading(false);
       return;
     }
@@ -185,14 +241,17 @@ export const AuthProvider: React.FC<{
         })
       );
 
-      setProfiles(loadedProfiles);
+      // Antes de sobrescrever o cache: mantem e reenvia o que ficou offline (issue #42)
+      const { merged, toResend } = await applyPendingStats(loadedProfiles);
+      profilesRef.current = merged;
+      setProfiles(merged);
 
       const ownProfile = (data ?? []).find(
         (item: any) => item.auth_user_id === userId
       );
 
       const mappedOwnProfile = ownProfile
-        ? loadedProfiles.find(
+        ? merged.find(
             (profile) =>
               profile.id === String(ownProfile.id)
           ) ?? null
@@ -200,7 +259,9 @@ export const AuthProvider: React.FC<{
 
       setActiveProfile(mappedOwnProfile);
 
-      await LocalStorageService.saveProfiles(loadedProfiles);
+      await LocalStorageService.saveProfiles(merged);
+      // Sem await: abrir o app nao espera a rede
+      toResend.forEach(({ id, stats }) => void syncProfileStats(id, stats));
     } catch (err) {
       console.error(
         'Erro ao carregar perfis autorizados do Supabase:',
@@ -225,8 +286,6 @@ export const AuthProvider: React.FC<{
       setIsPartnerOnline(false);
       setPartnerStatus('OFFLINE');
       setIsLoading(false);
-
-      void LocalStorageService.saveProfiles([]);
     }
   }, [authUserId]);
 
@@ -566,65 +625,39 @@ const signInWithEmail = async (
     void signOutAccount();
   };
 
-  // Pontuação.
-  const addBroPoints = async (
-    amount: number
+  /**
+   * Aplica `change` ao perfil ativo partindo da lista MAIS RECENTE (profilesRef), nao da closure do render.
+   * Sem isso, chamadas em sequencia no mesmo render (finishWorkout: addBroPoints -> incrementStreak)
+   * sobrescrevem a atualizacao anterior com dados antigos.
+   */
+  const updateActiveProfile = async (
+    change: (current: BroProfile) => Partial<BroProfile> | null
   ): Promise<void> => {
     if (!activeProfile) return;
+    const current = profilesRef.current.find((p) => p.id === activeProfile.id);
+    if (!current) return;
+    const patch = change(current);
+    if (!patch) return;
 
-    const updatedProfiles = profiles.map((profile) =>
-      profile.id === activeProfile.id
-        ? {
-            ...profile,
-            bro_points: profile.bro_points + amount,
-          }
-        : profile
-    );
-
+    const updatedActive = { ...current, ...patch };
+    const updatedProfiles = profilesRef.current.map((p) => (p.id === updatedActive.id ? updatedActive : p));
+    profilesRef.current = updatedProfiles;
     setProfiles(updatedProfiles);
-
-    const currentActive = updatedProfiles.find(
-      (profile) => profile.id === activeProfile.id
-    );
-
-    if (currentActive) {
-      setActiveProfile(currentActive);
-    }
-
+    setActiveProfile(updatedActive);
     await LocalStorageService.saveProfiles(updatedProfiles);
+    // Sem await: finalizar o treino nao espera a rede (persistProfileStats nunca rejeita)
+    void syncProfileStats(updatedActive.id, patch);
   };
 
-  // Sequência de treinos.
-  const incrementStreak = async (): Promise<void> => {
-    if (!activeProfile) return;
+  const addBroPoints = (amount: number) =>
+    updateActiveProfile((current) => ({ bro_points: current.bro_points + amount }));
 
-    const today = new Date().toISOString().split('T')[0];
-
-    if (activeProfile.last_workout_date === today) {
-      return;
-    }
-
-    const updatedProfiles = profiles.map((profile) =>
-      profile.id === activeProfile.id
-        ? {
-            ...profile,
-            streak: profile.streak + 1,
-            last_workout_date: today,
-          }
-        : profile
-    );
-
-    setProfiles(updatedProfiles);
-
-    const currentActive = updatedProfiles.find(
-      (profile) => profile.id === activeProfile.id
-    );
-
-    if (currentActive) {
-      setActiveProfile(currentActive);
-    }
-
-    await LocalStorageService.saveProfiles(updatedProfiles);
+  const incrementStreak = () => {
+    const today = toLocalDateString();
+    return updateActiveProfile((current) => {
+      const next = computeNextStreak(current.last_workout_date, today, current.streak);
+      return next === null ? null : { streak: next, last_workout_date: today };
+    });
   };
 
   return (

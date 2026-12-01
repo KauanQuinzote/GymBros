@@ -396,6 +396,39 @@ describe('Slice 1B: LocalStorageService.deleteRoutine & WorkoutContext CRUD + Mi
     });
 
     describe('session minimization & activeProfile guards', () => {
+      it('clears the active workout when switching to another profile', async () => {
+        await LocalStorageService.saveRoutines(sampleRoutines);
+        const { result, rerender } = renderHook(() => useWorkout(), { wrapper });
+
+        await waitFor(() => {
+          expect(result.current.routines).toHaveLength(2);
+        });
+
+        await act(async () => {
+          await result.current.startWorkout(sampleRoutines[0]);
+        });
+
+        expect(result.current.activeSession?.user_id).toBe('user-1');
+
+        (useAuth as jest.Mock).mockReturnValue({
+          ...stableAuthValue,
+          activeProfile: {
+            ...stableAuthValue.activeProfile,
+            id: 'user-2',
+            name: 'Outro Bro',
+          },
+        });
+
+        rerender();
+
+        await waitFor(() => {
+          expect(result.current.activeSession).toBeNull();
+        });
+
+        expect(result.current.currentSetLogs).toEqual([]);
+        expect(result.current.isSessionMinimized).toBe(false);
+      });
+
       it('keeps isSessionMinimized false when minimizeWorkout is called with null activeSession and when resumeWorkout is called while not minimized', async () => {
         await LocalStorageService.saveRoutines(sampleRoutines);
         const { result } = renderHook(() => useWorkout(), { wrapper });

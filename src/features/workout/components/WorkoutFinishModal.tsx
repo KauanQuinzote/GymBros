@@ -1,16 +1,20 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity } from 'react-native';
+import { Modal, View, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { Award, Zap } from 'lucide-react-native';
 
 interface WorkoutFinishModalProps {
   visible: boolean;
   earnedPoints: number;
+  /** Resumo do cardio realizado no treino (ex.: "Cardio: 30 min · 5 km"). */
+  cardioSummaryText?: string;
   onConfirm: () => void;
 }
 
 export const WorkoutFinishModal: React.FC<WorkoutFinishModalProps> = ({
   visible,
   earnedPoints,
+  cardioSummaryText,
   onConfirm,
 }) => {
   return (
@@ -27,10 +31,16 @@ export const WorkoutFinishModal: React.FC<WorkoutFinishModalProps> = ({
 
           <View className="flex-row items-center bg-amber-400/15 border border-amber-400 px-4 py-2.5 rounded-2xl gap-2 my-5">
             <Zap className="text-amber-400" size={20} />
-            <Text className="text-amber-400 text-lg font-extrabold tabular-nums">
+            <Text className="text-amber-400 text-2xl font-num tabular-nums">
               +{earnedPoints} Bro Points
             </Text>
           </View>
+
+          {cardioSummaryText && (
+            <Text className="text-emerald-400 text-sm font-semibold text-center mb-4 tabular-nums">
+              {cardioSummaryText}
+            </Text>
+          )}
 
           <TouchableOpacity
             accessibilityRole="button"

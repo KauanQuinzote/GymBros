@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { ShieldCheck } from 'lucide-react-native';
 import { useAuth } from '../../auth/context/AuthContext';
 import { useCommunity } from '../context/CommunityContext';

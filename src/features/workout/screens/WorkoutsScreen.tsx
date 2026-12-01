@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { Dumbbell } from 'lucide-react-native';
 import { HeaderBar } from '../../../shared/components/HeaderBar';
 import { useWorkoutsHub } from '../hooks/useWorkoutsHub';
@@ -9,6 +10,8 @@ import { RoutineCard } from '../components/RoutineCard';
 import { RoutineDetailModal } from '../components/RoutineDetailModal';
 import { CreateRoutineModal } from '../components/CreateRoutineModal';
 import { CreateExerciseModal } from '../components/CreateExerciseModal';
+import { PartnerWorkoutStatusBanner } from '../components/PartnerWorkoutStatusBanner';
+import { useAuth } from '../../auth';
 
 interface WorkoutsScreenProps {
   onStartWorkout?: () => void;
@@ -16,12 +19,23 @@ interface WorkoutsScreenProps {
 
 export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({ onStartWorkout }) => {
   const hub = useWorkoutsHub(onStartWorkout);
+  const { profiles } = useAuth();
+  const partnerSession = hub.partnerActiveSession;
+  const partnerName = partnerSession
+    ? profiles.find((profile) => profile.id === partnerSession.user_id)?.name || 'Seu Bro'
+    : null;
 
   return (
     <View className="flex-1 bg-slate-950">
       <HeaderBar />
       <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
         <View className="w-full max-w-5xl mx-auto">
+          {partnerSession ? (
+            <PartnerWorkoutStatusBanner
+              session={partnerSession}
+              broName={partnerName || 'Seu Bro'}
+            />
+          ) : null}
           {hub.activeSession && hub.isSessionMinimized ? (
             <ActiveSessionResumeBanner session={hub.activeSession} onResume={hub.handleResumeWorkout} />
           ) : null}

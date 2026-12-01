@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { ChevronDown, Trash2 } from 'lucide-react-native';
 import { ConfirmModal } from './ConfirmModal';
 
@@ -42,11 +43,11 @@ export const ActiveWorkoutTop: React.FC<ActiveWorkoutTopProps> = ({
             {routineName}
           </Text>
           <View className="flex-row items-center gap-2 mt-1">
-            <Text className="text-slate-400 text-xs font-semibold tabular-nums">
+            <Text className="text-slate-300 text-base font-num tabular-nums">
               {elapsedText ?? '00:00'}
             </Text>
             <Text className="text-slate-600 text-xs">|</Text>
-            <Text className="text-amber-400 text-xs font-semibold tabular-nums">
+            <Text className="text-amber-400 text-base font-num tabular-nums">
               {broPointsEarned} pts
             </Text>
           </View>

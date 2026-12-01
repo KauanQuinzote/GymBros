@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Animated } from 'react-native';
+import { View, TouchableOpacity, ScrollView, Animated } from 'react-native';
+import { Avatar } from '../../../shared/components/Avatar';
+import { Text } from '../../../shared/components/ui';
 import { useAuth } from '../../auth/context/AuthContext';
 import { useCommunity, scopeToCommunity } from '../../communities';
 import { Users } from 'lucide-react-native';
@@ -136,20 +138,8 @@ export const BroRecipientSelector: React.FC<BroRecipientSelectorProps> = ({
               onPress={() => onSelectRecipient(bro.id)}
               activeOpacity={0.8}
             >
-              <View
-                style={{
-                  backgroundColor: bro.avatar_color || '#0A84FF',
-                  width: 22,
-                  height: 22,
-                  borderRadius: 11,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  marginRight: 6,
-                }}
-              >
-                <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }}>
-                  {bro.initials}
-                </Text>
+              <View style={{ marginRight: 6 }}>
+                <Avatar initials={bro.initials} color={bro.avatar_color} size={22} />
               </View>
 
               <Text

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { Users } from 'lucide-react-native';
 import { useCommunity } from '../context/CommunityContext';
 import { CommunitySelectorModal } from './CommunitySelectorModal';

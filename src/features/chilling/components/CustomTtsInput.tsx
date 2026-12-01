@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Text, TextInput } from '../../../shared/components/ui';
 import { Mic, Send, Volume2, Sparkles } from 'lucide-react-native';
 import { SpeechService } from '../services/speechService';
 

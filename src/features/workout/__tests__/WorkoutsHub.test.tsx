@@ -158,7 +158,7 @@ describe('Ticket 02: Workouts Hub UI (WorkoutsScreen)', () => {
     expect(screen.getByText('Peito e Ombro')).toBeTruthy();
     expect(screen.getByText('4 exercícios · 13 séries')).toBeTruthy();
     expect(screen.getByText('Supino Reto')).toBeTruthy();
-    expect(screen.getByText('4x10')).toBeTruthy();
+    expect(screen.getByText('4 × 10')).toBeTruthy();
     expect(screen.getByText('Desenvolvimento')).toBeTruthy();
     expect(screen.getByText('Crucifixo')).toBeTruthy();
     expect(screen.queryByText('Tríceps Corda')).toBeNull();
@@ -625,7 +625,7 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
 
       expect(onSave).not.toHaveBeenCalled();
       expect(screen.getByText('Supino Reto')).toBeTruthy();
-      expect(screen.getByText('4x10')).toBeTruthy();
+      expect(screen.getByText('4 × 10')).toBeTruthy();
 
       // Re-open edit mode to confirm internal state was reset to original exercise props
       fireEvent.click(screen.getByLabelText('Editar Supino Reto'));

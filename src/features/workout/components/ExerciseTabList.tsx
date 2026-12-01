@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, TouchableOpacity, View, Text } from 'react-native';
+import { ScrollView, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { Check } from 'lucide-react-native';
 import { ExerciseDefinition, WorkoutSetLog } from '../../../shared/types';
 import { computeExerciseProgress } from '../utils/workoutFormatters';
@@ -47,7 +48,7 @@ export const ExerciseTabList: React.FC<ExerciseTabListProps> = ({
               }`}
             >
               {isDone && <Check className="text-white" size={11} />}
-              <Text className="text-white text-[11px] font-bold tabular-nums">
+              <Text className="text-white text-xs font-num tabular-nums">
                 {completed}/{target}
               </Text>
             </View>

@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { Play, Settings2 } from 'lucide-react-native';
 import { WorkoutRoutine } from '../../../shared/types';
 import { getRoutineSummary } from '../utils/workoutFormatters';
@@ -57,10 +58,10 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
                 {ex.name}
               </Text>
               <Text
-                className="text-slate-400 text-xs font-semibold tabular-nums"
+                className="text-slate-300 text-sm font-num tabular-nums"
                 style={{ fontVariant: ['tabular-nums'] }}
               >
-                {ex.defaultSets}x{ex.defaultReps}
+                {ex.defaultSets} × {ex.defaultReps}
               </Text>
             </View>
           ))
