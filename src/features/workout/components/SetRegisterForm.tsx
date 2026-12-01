@@ -4,7 +4,7 @@ import { Text, TextInput } from '../../../shared/components/ui';
 import * as Haptics from 'expo-haptics';
 import { Plus, Minus, CheckCircle2 } from 'lucide-react-native';
 import { ExerciseDefinition } from '../../../shared/types';
-import { stepReps, stepWeightKg } from '../utils/workoutFormatters';
+import { stepReps, stepWeightKg, stepperFontSize } from '../utils/workoutFormatters';
 
 export interface SetRegisterFormProps {
   currentExercise: ExerciseDefinition;
@@ -25,10 +25,12 @@ export interface SetRegisterFormProps {
 interface StepperFieldProps {
   label: string; value: string; inputLabel: string; decLabel: string; incLabel: string;
   onChangeText: (v: string) => void; onDec: () => void; onInc: () => void;
+  /** Carga aceita decimal (vírgula); repetições, só inteiros. */
+  decimal?: boolean;
 }
 
 const StepperField: React.FC<StepperFieldProps> = ({
-  label, value, inputLabel, decLabel, incLabel, onChangeText, onDec, onInc,
+  label, value, inputLabel, decLabel, incLabel, onChangeText, onDec, onInc, decimal = false,
 }) => (
   <View className="flex-1 min-w-0 gap-2">
     <Text className="text-slate-400 text-[11px] font-semibold uppercase tracking-widest">{label}</Text>
@@ -36,7 +38,7 @@ const StepperField: React.FC<StepperFieldProps> = ({
       <TouchableOpacity accessibilityLabel={decLabel} className="bg-slate-800 hover:bg-slate-700 min-h-[44px] min-w-[44px] rounded-xl items-center justify-center" onPress={onDec}>
         <Minus className="text-slate-50" size={16} />
       </TouchableOpacity>
-      <TextInput accessibilityLabel={inputLabel} className="flex-1 min-w-0 text-slate-50 text-[28px] font-num text-center tabular-nums" keyboardType="numeric" value={value} onChangeText={onChangeText} />
+      <TextInput accessibilityLabel={inputLabel} className="flex-1 min-w-0 px-0.5 text-slate-50 font-num text-center tabular-nums" style={{ fontSize: stepperFontSize(value) }} keyboardType={decimal ? 'decimal-pad' : 'number-pad'} maxLength={decimal ? 7 : 3} value={value} onChangeText={onChangeText} />
       <TouchableOpacity accessibilityLabel={incLabel} className="bg-slate-800 hover:bg-slate-700 min-h-[44px] min-w-[44px] rounded-xl items-center justify-center" onPress={onInc}>
         <Plus className="text-slate-50" size={16} />
       </TouchableOpacity>
@@ -87,7 +89,7 @@ export const SetRegisterForm: React.FC<SetRegisterFormProps> = ({
       <View className="gap-4 mb-4">
         {extraControls}
         <View className="flex-row gap-3">
-          <StepperField label="Carga · kg" value={weightKg} inputLabel="Carga em kg" decLabel="Diminuir carga" incLabel="Aumentar carga" onChangeText={onChangeWeight} onDec={() => adjustWeight(-2.5)} onInc={() => adjustWeight(2.5)} />
+          <StepperField decimal label="Carga · kg" value={weightKg} inputLabel="Carga em kg" decLabel="Diminuir carga" incLabel="Aumentar carga" onChangeText={onChangeWeight} onDec={() => adjustWeight(-2.5)} onInc={() => adjustWeight(2.5)} />
           <StepperField label="Reps" value={reps} inputLabel="Repetições" decLabel="Diminuir repetições" incLabel="Aumentar repetições" onChangeText={onChangeReps} onDec={() => adjustReps(-1)} onInc={() => adjustReps(1)} />
         </View>
       </View>

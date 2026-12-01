@@ -12,7 +12,7 @@ import { CardioSessionSection } from '../components/CardioSessionSection';
 import { CardioService } from '../services/cardioService';
 import { AdvancedSetControls } from '../components/AdvancedSetControls';
 import { useAdvancedSetLogging } from '../hooks/useAdvancedSetLogging';
-import { computeExerciseProgress, resolveSessionExercises } from '../utils/workoutFormatters';
+import { computeExerciseProgress, parseDecimalInput, resolveSessionExercises } from '../utils/workoutFormatters';
 
 interface ActiveWorkoutScreenProps {
   onFinish: () => void;
@@ -46,7 +46,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
   const workingSetsCount = computeExerciseProgress(currentSetLogs, currentExercise.name, 1).completed;
 
   const handleAddSet = async () => {
-    const w = parseFloat(weightKg);
+    const w = parseDecimalInput(weightKg);
     const r = parseInt(reps, 10) || 0;
     if (Number.isNaN(w) || w < 0 || r <= 0) {
       Alert.alert('Atenção', 'Insira uma carga e repetições válidas!');

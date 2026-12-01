@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { formatWeight } from '../../../shared/utils/numberFormat';
 import { ExerciseDefinition, WorkoutSetLog } from '../../../shared/types';
-import { formatDuration, stepReps, stepWeightKg } from '../utils/workoutFormatters';
+import { formatDecimalInput, formatDuration, stepReps, stepWeightKg } from '../utils/workoutFormatters';
 
 export const useActiveWorkoutSession = (
   currentExercise: ExerciseDefinition | undefined,
@@ -44,7 +44,7 @@ export const useActiveWorkoutSession = (
       if (!isMounted) return;
 
       if (lastLog) {
-        setWeightKg(String(lastLog.weight_kg));
+        setWeightKg(formatDecimalInput(lastLog.weight_kg));
         setReps(String(lastLog.reps));
         setLastHistoryText(`Último treino: ${formatWeight(lastLog.weight_kg)} kg × ${lastLog.reps} reps`);
       } else {

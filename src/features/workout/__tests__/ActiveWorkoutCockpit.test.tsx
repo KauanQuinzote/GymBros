@@ -412,7 +412,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       await waitFor(() => {
         expect(result.current.lastHistoryText).toBe('Último treino: 82,5 kg × 8 reps');
       });
-      expect(result.current.weightKg).toBe('82.5');
+      expect(result.current.weightKg).toBe('82,5');
       expect(result.current.reps).toBe('8');
     });
 
@@ -454,7 +454,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
         result.current.stepWeight(2.5);
         result.current.stepRepsCount(-1);
       });
-      expect(result.current.weightKg).toBe('22.5');
+      expect(result.current.weightKg).toBe('22,5');
       expect(result.current.reps).toBe('9');
 
       unmount();
@@ -472,7 +472,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
         await pendingPromise;
       });
 
-      expect(result.current.weightKg).toBe('22.5');
+      expect(result.current.weightKg).toBe('22,5');
       expect(result.current.lastHistoryText).toBeNull();
     });
   });
@@ -868,9 +868,9 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
 
       fireEvent.click(screen.getByLabelText('Diminuir carga'));
-      expect(onChangeWeight).toHaveBeenCalledWith('17.5');
+      expect(onChangeWeight).toHaveBeenCalledWith('17,5');
       fireEvent.click(screen.getByLabelText('Aumentar carga'));
-      expect(onChangeWeight).toHaveBeenCalledWith('22.5');
+      expect(onChangeWeight).toHaveBeenCalledWith('22,5');
 
       fireEvent.click(screen.getByLabelText('Diminuir repetições'));
       expect(onChangeReps).toHaveBeenCalledWith('9');
