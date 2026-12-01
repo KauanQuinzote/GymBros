@@ -3,6 +3,8 @@ import { BroProfile } from '../../../shared/types';
 import { LocalStorageService, DEFAULT_PROFILES } from '../../../shared/services/storage';
 import { supabase, isSupabaseConfigured } from '../../../shared/services/supabaseClient';
 import { persistProfileStats } from '../services/persistProfileStats';
+import { toLocalDateString } from '../../../shared/utils/localDate';
+import { computeNextStreak } from '../domain/computeNextStreak';
 
 export type PartnerPresenceStatus = 'ONLINE' | 'TRAINING' | 'OFFLINE';
 
@@ -297,12 +299,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     updateActiveProfile((current) => ({ bro_points: current.bro_points + amount }));
 
   const incrementStreak = () => {
-    const today = new Date().toISOString().split('T')[0];
-    return updateActiveProfile((current) =>
-      current.last_workout_date === today
-        ? null
-        : { streak: current.streak + 1, last_workout_date: today }
-    );
+    const today = toLocalDateString();
+    return updateActiveProfile((current) => {
+      const next = computeNextStreak(current.last_workout_date, today, current.streak);
+      return next === null ? null : { streak: next, last_workout_date: today };
+    });
   };
 
   const registerProfile = async (

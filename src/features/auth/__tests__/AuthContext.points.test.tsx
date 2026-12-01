@@ -6,6 +6,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { LocalStorageService } from '../../../shared/services/storage';
 import { BroProfile } from '../../../shared/types';
+import { toLocalDateString } from '../../../shared/utils/localDate';
 
 // Supabase configurado: os pontos e o streak precisam ser persistidos em `profiles`
 // update(...).eq(...).select('id') -> { data, error }
@@ -49,10 +50,15 @@ const dbProfile = {
   email: null,
   bro_points: 20,
   streak: 2,
-  last_workout_date: '2026-11-01',
+  // Ontem pelo calendário local (não "agora - 24h", que erra em dia de horário de verão):
+  // o próximo treino continua a sequência (regra da issue #43)
+  last_workout_date: (() => {
+    const now = new Date();
+    return toLocalDateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  })(),
 };
 
-const today = new Date().toISOString().split('T')[0];
+const today = toLocalDateString();
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <AuthProvider>{children}</AuthProvider>
