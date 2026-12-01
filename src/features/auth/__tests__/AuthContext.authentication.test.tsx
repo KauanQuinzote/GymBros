@@ -205,3 +205,20 @@ describe('AuthContext - autenticação por e-mail e senha', () => {
     expect(result.current.authUserId).toBeNull();
   });
 });
+jest.mock('../services/persistProfileStats', () => ({
+  persistProfileStats: jest.fn().mockResolvedValue(true),
+}));
+
+jest.mock('../services/pendingProfileStats', () => ({
+  clearPendingStats: jest.fn().mockResolvedValue(undefined),
+  getPendingStats: jest.fn().mockResolvedValue({}),
+  markPendingStats: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock('../../../shared/utils/localDate', () => ({
+  toLocalDateString: jest.fn(() => '2026-12-01'),
+}));
+
+jest.mock('../domain/computeNextStreak', () => ({
+  computeNextStreak: jest.fn(),
+}));
