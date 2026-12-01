@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { View, ScrollView } from 'react-native';
 import { ScreenTitle } from '../../../shared/components/ScreenTitle';
+import { SectionHeader } from '../../../shared/components/SectionHeader';
 import { WorkoutSession } from '../../../shared/types';
 import { useAuth } from '../../auth';
 import { WorkoutAnalyticsRepository, weekSummary } from '../../workout';
-import { AchievementsList } from '../components/AchievementsList';
+import { AchievementsPanel } from '../../gamification';
 import { SessionsHistoryList } from '../components/SessionsHistoryList';
 import { WeekStatsTiles } from '../components/WeekStatsTiles';
 
@@ -37,11 +38,14 @@ export const HistoryScreen: React.FC = () => {
 
   return (
     <View className="flex-1 bg-slate-950">
-      <ScreenTitle label="Esta semana" title="Conquistas" />
+      <ScreenTitle label="Sua jornada" title="Conquistas" />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         <View className="w-full max-w-5xl mx-auto px-4 md:px-6 gap-5">
-          <WeekStatsTiles current={summary.current} previous={summary.previous} />
-          <AchievementsList activeProfile={activeProfile} />
+          <AchievementsPanel />
+          <View>
+            <SectionHeader title="Esta semana" />
+            <WeekStatsTiles current={summary.current} previous={summary.previous} />
+          </View>
           <SessionsHistoryList sessions={sessions} />
         </View>
       </ScrollView>
