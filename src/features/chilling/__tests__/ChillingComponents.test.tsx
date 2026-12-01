@@ -40,7 +40,6 @@ describe('Chilling Components Unit Tests', () => {
         name: 'Kauan Domingues',
         initials: 'KD',
         avatar_color: '#0A84FF',
-        pin_code: '1234',
         bro_points: 100,
         streak: 3,
       },
@@ -51,7 +50,6 @@ describe('Chilling Components Unit Tests', () => {
           name: 'Kauan Domingues',
           initials: 'KD',
           avatar_color: '#0A84FF',
-          pin_code: '1234',
           bro_points: 100,
           streak: 3,
         },
@@ -60,7 +58,6 @@ describe('Chilling Components Unit Tests', () => {
           name: 'Lucas Bro',
           initials: 'LB',
           avatar_color: '#00F0FF',
-          pin_code: '1234',
           bro_points: 80,
           streak: 2,
         },
@@ -68,13 +65,15 @@ describe('Chilling Components Unit Tests', () => {
       isPartnerOnline: false,
       partnerStatus: 'OFFLINE',
       onlineBros: [],
-      loginWithPin: jest.fn(),
       logout: jest.fn(),
       addBroPoints: jest.fn(),
       incrementStreak: jest.fn(),
-      registerProfile: jest.fn(),
       loadProfiles: jest.fn(),
       trackPresenceStatus: jest.fn(),
+      authUserId: null,
+      signInWithEmail: jest.fn().mockResolvedValue(undefined),
+      signUpWithEmail: jest.fn().mockResolvedValue(undefined),
+      signOutAccount: jest.fn().mockResolvedValue(undefined),
       setPresenceScope: jest.fn(),
       isLoading: false,
     });
@@ -138,12 +137,12 @@ describe('Chilling Components Unit Tests', () => {
       render(<CustomTtsInput onSendCustomTts={onSend} />);
 
       const input = screen.getByPlaceholderText(/Digite a frase que a voz sintetizada vai falar/i);
-      fireEvent.change(input, { target: { value: 'Testando áudio' } });
+      fireEvent.change(input, { target: { value: 'Testando Ã¡udio' } });
 
       const testVoiceButton = screen.getByText('Testar Voz');
       fireEvent.click(testVoiceButton);
 
-      expect(SpeechService.speak).toHaveBeenCalledWith('Testando áudio');
+      expect(SpeechService.speak).toHaveBeenCalledWith('Testando Ã¡udio');
     });
   });
 });

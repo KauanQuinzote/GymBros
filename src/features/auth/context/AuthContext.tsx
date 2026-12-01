@@ -1,7 +1,18 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+
 import { BroProfile } from '../../../shared/types';
-import { LocalStorageService, DEFAULT_PROFILES } from '../../../shared/services/storage';
-import { supabase, isSupabaseConfigured } from '../../../shared/services/supabaseClient';
+import { LocalStorageService } from '../../../shared/services/storage';
+import {
+  supabase,
+  isSupabaseConfigured,
+} from '../../../shared/services/supabaseClient';
 import { persistProfileStats, ProfileStats } from '../services/persistProfileStats';
 import {
   PendingStatField,
@@ -28,35 +39,49 @@ export interface BroPresenceState {
 }
 
 interface AuthContextType {
+  authUserId: string | null;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  signUpWithEmail: (data: {
+    name: string;
+    email: string;
+    password: string;
+    initials: string;
+    avatar_color: string;
+  }) => Promise<void>;
+  signOutAccount: () => Promise<void>;
+
   activeProfile: BroProfile | null;
   partnerProfile: BroProfile | null;
   profiles: BroProfile[];
+
   isPartnerOnline: boolean;
   partnerStatus: PartnerPresenceStatus;
   onlineBros: BroPresenceState[];
-  loginWithPin: (profileId: string, pin: string) => boolean;
+
   logout: () => void;
   addBroPoints: (amount: number) => Promise<void>;
   incrementStreak: () => Promise<void>;
-  registerProfile: (data: Omit<BroProfile, 'id' | 'bro_points' | 'streak'>) => Promise<BroProfile>;
+
   loadProfiles: () => Promise<void>;
-  trackPresenceStatus: (status: PartnerPresenceStatus, extra?: Partial<BroPresenceState>) => Promise<void>;
-  /** Define a comunidade cujo canal de presenca deve ser usado (null = canal global legado). */
+
+  trackPresenceStatus: (
+    status: PartnerPresenceStatus,
+    extra?: Partial<BroPresenceState>
+  ) => Promise<void>;
+
   setPresenceScope: (communityId: string | null) => void;
+
   isLoading: boolean;
 }
 
-const generateUUID = (): string => {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-};
+const getPresenceChannelName = (
+  communityId: string | null
+): string =>
+  communityId
+    ? `presence:community:${communityId}`
+    : 'bro_presence';
 
-/** Canal de presenca isolado por comunidade (ADR 006). */
-export const getPresenceChannelName = (communityId: string | null): string =>
-  communityId ? `presence:community:${communityId}` : 'bro_presence';
+export const getPresenceChannelNamePublic = getPresenceChannelName;
 
 const STAT_FIELDS: PendingStatField[] = ['bro_points', 'streak', 'last_workout_date'];
 
@@ -108,82 +133,169 @@ const applyPendingStats = async (
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AuthProvider: React.FC<{
+  children: React.ReactNode;
+}> = ({ children }) => {
   const [profiles, setProfiles] = useState<BroProfile[]>([]);
   // Copia sempre atualizada de `profiles` para mutacoes encadeadas no mesmo render
   const profilesRef = useRef<BroProfile[]>([]);
   profilesRef.current = profiles;
   const [activeProfile, setActiveProfile] = useState<BroProfile | null>(null);
   const [isPartnerOnline, setIsPartnerOnline] = useState(false);
-  const [partnerStatus, setPartnerStatus] = useState<PartnerPresenceStatus>('OFFLINE');
+  const [partnerStatus, setPartnerStatus] =
+    useState<PartnerPresenceStatus>('OFFLINE');
+
   const [onlineBros, setOnlineBros] = useState<BroPresenceState[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [presenceScope, setPresenceScope] = useState<string | null>(null);
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+
+  const [presenceScope, setPresenceScope] =
+    useState<string | null>(null);
+
   const presenceChannelRef = useRef<any>(null);
-  // Ultimo status rastreado (ex.: TRAINING com exercicio atual), reaplicado ao trocar de canal de comunidade
-  const lastTrackedRef = useRef<{ status: PartnerPresenceStatus; extra: Partial<BroPresenceState> } | null>(null);
+
+  const lastTrackedRef = useRef<{
+    status: PartnerPresenceStatus;
+    extra: Partial<BroPresenceState>;
+  } | null>(null);
+
   const presenceScopeRef = useRef<string | null>(null);
   presenceScopeRef.current = presenceScope;
 
+  // Recupera e acompanha a sessão do Supabase Auth.
   useEffect(() => {
-    loadProfiles();
-  }, []);
-
-  const loadProfiles = async () => {
-    setIsLoading(true);
-    let loadedProfiles: BroProfile[] = [];
-
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const { data, error } = await supabase.from('profiles').select('*');
-        if (!error && data) {
-          loadedProfiles = data.map((item: any) => ({
-            id: String(item.id),
-            name: item.name || 'Bro',
-            initials:
-              item.initials ||
-              (item.name
-                ? item.name
-                    .split(' ')
-                    .filter(Boolean)
-                    .map((n: string) => n[0])
-                    .slice(0, 2)
-                    .join('')
-                    .toUpperCase()
-                : 'BR'),
-            avatar_color: item.avatar_color || '#0A84FF',
-            pin_code: String(item.pin_code || '1234'),
-            email: item.email || undefined,
-            bro_points: Number(item.bro_points) || 0,
-            streak: Number(item.streak) || 0,
-            last_workout_date: item.last_workout_date || undefined,
-          }));
-          // Antes de sobrescrever o cache: mantem e reenvia o que ficou offline (issue #42)
-          const { merged, toResend } = await applyPendingStats(loadedProfiles);
-          loadedProfiles = merged;
-          await LocalStorageService.saveProfiles(loadedProfiles);
-          // Sem await: abrir o app nao espera a rede
-          toResend.forEach(({ id, stats }) => void syncProfileStats(id, stats));
-        } else {
-          loadedProfiles = await LocalStorageService.getProfiles();
-        }
-      } catch (err) {
-        console.warn('Failed to load profiles from Supabase cloud, falling back to local storage:', err);
-        loadedProfiles = await LocalStorageService.getProfiles();
-      }
-    } else {
-      loadedProfiles = await LocalStorageService.getProfiles();
+    if (!supabase?.auth) {
+      setIsLoading(false);
+      return;
     }
 
-    setProfiles(loadedProfiles);
-    setIsLoading(false);
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.warn('Erro ao recuperar sessão:', error.message);
+        if (mounted) setIsLoading(false);
+        return;
+      }
+
+      if (mounted) {
+        setAuthUserId(data.session?.user.id ?? null);
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (mounted) {
+        setAuthUserId(session?.user.id ?? null);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // Carrega somente os perfis permitidos pelas políticas RLS.
+  const loadProfiles = async (
+    userId: string | null = authUserId
+  ): Promise<void> => {
+    if (!userId || !supabase || !isSupabaseConfigured) {
+      setProfiles([]);
+      setActiveProfile(null);
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*');
+
+      if (error) throw error;
+
+      const loadedProfiles: BroProfile[] = (data ?? []).map(
+        (item: any) => ({
+          id: String(item.id),
+          name: item.name || 'Bro',
+          initials:
+            item.initials ||
+            (item.name
+              ? item.name
+                  .split(' ')
+                  .filter(Boolean)
+                  .map((part: string) => part[0])
+                  .slice(0, 2)
+                  .join('')
+                  .toUpperCase()
+              : 'BR'),
+          avatar_color: item.avatar_color || '#0A84FF',
+          email: item.email || undefined,
+          bro_points: Number(item.bro_points) || 0,
+          streak: Number(item.streak) || 0,
+          last_workout_date:
+            item.last_workout_date || undefined,
+        })
+      );
+
+      // Antes de sobrescrever o cache: mantem e reenvia o que ficou offline (issue #42)
+      const { merged, toResend } = await applyPendingStats(loadedProfiles);
+      profilesRef.current = merged;
+      setProfiles(merged);
+
+      const ownProfile = (data ?? []).find(
+        (item: any) => item.auth_user_id === userId
+      );
+
+      const mappedOwnProfile = ownProfile
+        ? merged.find(
+            (profile) =>
+              profile.id === String(ownProfile.id)
+          ) ?? null
+        : null;
+
+      setActiveProfile(mappedOwnProfile);
+
+      await LocalStorageService.saveProfiles(merged);
+      // Sem await: abrir o app nao espera a rede
+      toResend.forEach(({ id, stats }) => void syncProfileStats(id, stats));
+    } catch (err) {
+      console.error(
+        'Erro ao carregar perfis autorizados do Supabase:',
+        err
+      );
+
+      setProfiles([]);
+      setActiveProfile(null);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
+  // Atualiza os dados quando a sessão muda.
+  useEffect(() => {
+    if (authUserId) {
+      void loadProfiles(authUserId);
+    } else {
+      setProfiles([]);
+      setActiveProfile(null);
+      setOnlineBros([]);
+      setIsPartnerOnline(false);
+      setPartnerStatus('OFFLINE');
+      setIsLoading(false);
+    }
+  }, [authUserId]);
+
   const partnerProfile = activeProfile
-    ? profiles.find((p) => p.id !== activeProfile.id) || null
+    ? profiles.find(
+        (profile) => profile.id !== activeProfile.id
+      ) || null
     : null;
 
-  // Gerenciamento de Presença em Tempo Real via Supabase Presence (WebSockets)
+  // Presença em tempo real.
   useEffect(() => {
     if (!activeProfile) {
       setIsPartnerOnline(false);
@@ -192,34 +304,50 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     let presenceChannel: any = null;
+
     const subscribedScope = presenceScope;
-    // Presencas do canal anterior nao pertencem a nova comunidade
+
     setOnlineBros([]);
 
     if (isSupabaseConfigured && supabase) {
-      presenceChannel = supabase.channel(getPresenceChannelName(presenceScope));
+      presenceChannel = supabase.channel(
+        getPresenceChannelName(presenceScope)
+      );
+
       presenceChannelRef.current = presenceChannel;
 
       presenceChannel
         .on('presence', { event: 'sync' }, () => {
           const state = presenceChannel.presenceState();
+
           const collectedBros: BroPresenceState[] = [];
 
           Object.values(state).forEach((presences: any) => {
             presences.forEach((p: any) => {
               if (p.user_id !== activeProfile.id) {
-                const profileMatch = profiles.find((prof) => prof.id === p.user_id);
+                const profileMatch = profiles.find(
+                  (profile) => profile.id === p.user_id
+                );
+
                 collectedBros.push({
                   user_id: p.user_id,
-                  user_name: p.user_name || profileMatch?.name || 'Bro',
+                  user_name:
+                    p.user_name ||
+                    profileMatch?.name ||
+                    'Bro',
                   avatar_color: profileMatch?.avatar_color,
-                  initials: profileMatch?.initials || (p.user_name ? p.user_name.slice(0, 2).toUpperCase() : 'BR'),
+                  initials:
+                    profileMatch?.initials ||
+                    (p.user_name
+                      ? p.user_name.slice(0, 2).toUpperCase()
+                      : 'BR'),
                   status: p.status || 'ONLINE',
                   routine_name: p.routine_name,
                   current_exercise: p.current_exercise,
                   current_weight_kg: p.current_weight_kg,
                   current_set: p.current_set,
-                  updated_at: p.updated_at || new Date().toISOString(),
+                  updated_at:
+                    p.updated_at || new Date().toISOString(),
                 });
               }
             });
@@ -228,7 +356,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setOnlineBros(collectedBros);
 
           if (partnerProfile) {
-            const partnerPresence = collectedBros.find((b) => b.user_id === partnerProfile.id);
+            const partnerPresence = collectedBros.find(
+              (bro) => bro.user_id === partnerProfile.id
+            );
+
             if (partnerPresence) {
               setIsPartnerOnline(true);
               setPartnerStatus(partnerPresence.status);
@@ -241,6 +372,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .subscribe(async (status: string) => {
           if (status === 'SUBSCRIBED') {
             const last = lastTrackedRef.current;
+
             const trackPayload = {
               user_id: activeProfile.id,
               user_name: activeProfile.name,
@@ -251,15 +383,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             await presenceChannel.track(trackPayload);
 
-            // Log server-side via Edge Function
             try {
               if (supabase?.functions) {
-                await supabase.functions.invoke('presence-logger', {
-                  body: trackPayload,
-                });
+                await supabase.functions.invoke(
+                  'presence-logger',
+                  { body: trackPayload }
+                );
               }
             } catch (err) {
-              console.warn('Presence logger invocation failed:', err);
+              console.warn(
+                'Presence logger invocation failed:',
+                err
+              );
             }
           }
         });
@@ -267,18 +402,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       if (presenceChannel && supabase) {
-        // Troca de comunidade nao e saida do app: nao registra OFFLINE nesse caso
-        const isScopeSwitch = presenceScopeRef.current !== subscribedScope;
-        if (activeProfile && supabase.functions && !isScopeSwitch) {
-          supabase.functions.invoke('presence-logger', {
-            body: {
-              user_id: activeProfile.id,
-              user_name: activeProfile.name,
-              status: 'OFFLINE',
-              updated_at: new Date().toISOString(),
-            },
-          }).catch((err) => console.warn('Offline presence logger invocation failed:', err));
+        const isScopeSwitch =
+          presenceScopeRef.current !== subscribedScope;
+
+        if (
+          activeProfile &&
+          supabase.functions &&
+          !isScopeSwitch
+        ) {
+          supabase.functions
+            .invoke('presence-logger', {
+              body: {
+                user_id: activeProfile.id,
+                user_name: activeProfile.name,
+                status: 'OFFLINE',
+                updated_at: new Date().toISOString(),
+              },
+            })
+            .catch((err) =>
+              console.warn(
+                'Offline presence logger invocation failed:',
+                err
+              )
+            );
         }
+
         presenceChannel.untrack();
         supabase.removeChannel(presenceChannel);
         presenceChannelRef.current = null;
@@ -286,13 +434,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [activeProfile, partnerProfile, presenceScope]);
 
+  // Atualiza o status de presença.
   const trackPresenceStatus = async (
     status: PartnerPresenceStatus,
     extra: Partial<BroPresenceState> = {}
-  ) => {
+  ): Promise<void> => {
     if (!activeProfile) return;
+
     lastTrackedRef.current = { status, extra };
+
     if (!presenceChannelRef.current) return;
+
     try {
       const payload = {
         user_id: activeProfile.id,
@@ -301,6 +453,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ...extra,
         updated_at: new Date().toISOString(),
       };
+
       await presenceChannelRef.current.track(payload);
 
       if (isSupabaseConfigured && supabase?.functions) {
@@ -308,26 +461,168 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           body: payload,
         });
       }
-    } catch (e) {
-      console.warn('Erro ao atualizar status de presença:', e);
+    } catch (err) {
+      console.warn(
+        'Erro ao atualizar status de presença:',
+        err
+      );
     }
   };
 
-  const loginWithPin = (profileId: string, pin: string): boolean => {
-    const target = profiles.find((p) => p.id === profileId);
-    if (target && target.pin_code === pin) {
-      setActiveProfile(target);
-      return true;
+  // Login com e-mail e senha.
+
+const signInWithEmail = async (
+  email: string,
+  password: string
+): Promise<void> => {
+  if (!supabase) {
+    throw new Error('Supabase não está configurado.');
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: normalizedEmail,
+    password,
+  });
+
+  if (error) throw error;
+
+  if (!data.user?.email_confirmed_at) {
+    await supabase.auth.signOut();
+    throw new Error('EMAIL_NOT_VERIFIED');
+  }
+
+  // Vincula automaticamente perfis antigos ainda não associados.
+  const { error: linkError } = await supabase.rpc(
+    'link_profile_to_authenticated_user'
+  );
+
+  if (linkError) {
+    await supabase.auth.signOut();
+    throw linkError;
+  }
+
+  // Busca o perfil já vinculado à conta autenticada.
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('auth_user_id', data.user.id)
+    .single();
+
+  if (profileError || !profile) {
+    await supabase.auth.signOut();
+    throw new Error('PROFILE_NOT_FOUND');
+  }
+
+  const mappedProfile: BroProfile = {
+    id: String(profile.id),
+    name: profile.name,
+    initials: profile.initials || 'BR',
+    avatar_color: profile.avatar_color || '#0A84FF',
+    email: profile.email || data.user.email,
+    bro_points: Number(profile.bro_points) || 0,
+    streak: Number(profile.streak) || 0,
+    last_workout_date: profile.last_workout_date || undefined,
+  };
+
+  setProfiles((previous) => {
+    const updated = previous.some((p) => p.id === mappedProfile.id)
+      ? previous.map((p) =>
+          p.id === mappedProfile.id ? mappedProfile : p
+        )
+      : [...previous, mappedProfile];
+
+    void LocalStorageService.saveProfiles(updated);
+
+    return updated;
+  });
+
+  setActiveProfile(mappedProfile);
+};
+
+  // Cadastro de conta e perfil.
+  const signUpWithEmail = async (data: {
+    name: string;
+    email: string;
+    password: string;
+    initials: string;
+    avatar_color: string;
+  }): Promise<void> => {
+    if (!supabase) {
+      throw new Error('Supabase não está configurado.');
     }
-    return false;
+
+    if (!data.name.trim()) {
+      throw new Error('Informe seu nome.');
+    }
+
+    if (!data.email.trim() || !data.email.includes('@')) {
+      throw new Error('Informe um e-mail válido.');
+    }
+
+    if (data.password.length < 6) {
+      throw new Error(
+        'A senha deve ter pelo menos 6 caracteres.'
+      );
+    }
+
+    const allowedColors = [
+      '#0A84FF',
+      '#30D158',
+      '#FF9F0A',
+      '#BF5AF2',
+      '#FF375F',
+      '#64D2FF',
+    ];
+
+    if (!allowedColors.includes(data.avatar_color)) {
+      throw new Error(
+        'Selecione uma cor válida para seu perfil.'
+      );
+    }
+
+    const { error } = await supabase.auth.signUp({
+      email: data.email.trim().toLowerCase(),
+      password: data.password,
+      options: {
+        data: {
+          name: data.name.trim(),
+          initials: data.initials,
+          avatar_color: data.avatar_color,
+        },
+      },
+    });
+
+    if (error) throw error;
+  };
+
+  // Encerrar sessão.
+  const signOutAccount = async (): Promise<void> => {
+    if (!supabase) {
+      throw new Error('Supabase não está configurado.');
+    }
+
+    const { error } = await supabase.auth.signOut();
+
+    if (error) throw error;
+
+    setActiveProfile(null);
+    setProfiles([]);
+    setAuthUserId(null);
+
+    lastTrackedRef.current = null;
+
+    setOnlineBros([]);
+    setIsPartnerOnline(false);
+    setPartnerStatus('OFFLINE');
+
+    await LocalStorageService.saveProfiles([]);
   };
 
   const logout = () => {
-    setActiveProfile(null);
     lastTrackedRef.current = null;
-    setIsPartnerOnline(false);
-    setPartnerStatus('OFFLINE');
-    setOnlineBros([]);
+    void signOutAccount();
   };
 
   /**
@@ -365,80 +660,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-  const registerProfile = async (
-    data: Omit<BroProfile, 'id' | 'bro_points' | 'streak'>
-  ): Promise<BroProfile> => {
-    const id = generateUUID();
-    const created: BroProfile = {
-      id,
-      bro_points: 0,
-      streak: 0,
-      ...data,
-    };
-    // Parte da lista mais recente (profilesRef) para nao descartar pontos creditados no mesmo render
-    const updated = [...profilesRef.current, created];
-    profilesRef.current = updated;
-    setProfiles(updated);
-    await LocalStorageService.saveProfiles(updated);
-
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const { data: insertedData, error } = await supabase
-          .from('profiles')
-          .insert([
-            {
-              id: created.id,
-              name: created.name,
-              initials: created.initials,
-              avatar_color: created.avatar_color,
-              pin_code: created.pin_code,
-              email: created.email,
-              bro_points: 0,
-              streak: 0,
-            },
-          ])
-          .select()
-          .single();
-
-        if (!error && insertedData) {
-          const synced: BroProfile = {
-            id: String(insertedData.id),
-            name: insertedData.name,
-            initials: insertedData.initials || created.initials,
-            avatar_color: insertedData.avatar_color || created.avatar_color,
-            pin_code: String(insertedData.pin_code || created.pin_code),
-            email: insertedData.email || created.email,
-            bro_points: Number(insertedData.bro_points) || 0,
-            streak: Number(insertedData.streak) || 0,
-            last_workout_date: insertedData.last_workout_date || undefined,
-          };
-          const syncedProfiles = profilesRef.current.map((p) => (p.id === created.id ? synced : p));
-          profilesRef.current = syncedProfiles;
-          setProfiles(syncedProfiles);
-          await LocalStorageService.saveProfiles(syncedProfiles);
-          return synced;
-        }
-      } catch (err) {
-        console.warn('Failed to sync profile to cloud:', err);
-      }
-    }
-    return created;
-  };
-
   return (
     <AuthContext.Provider
       value={{
+        authUserId,
+        signInWithEmail,
+        signUpWithEmail,
+        signOutAccount,
         activeProfile,
         partnerProfile,
         profiles,
         isPartnerOnline,
         partnerStatus,
         onlineBros,
-        loginWithPin,
         logout,
         addBroPoints,
         incrementStreak,
-        registerProfile,
         loadProfiles,
         trackPresenceStatus,
         setPresenceScope,
@@ -451,4 +688,3 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 };
 
 export const useAuth = () => useContext(AuthContext);
-

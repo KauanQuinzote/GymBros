@@ -1,218 +1,384 @@
+
 import React, { useState } from 'react';
-import { View, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
-import { Avatar } from '../../../shared/components/Avatar';
-import { Text } from '../../../shared/components/ui';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+} from 'react-native';
+import { Dumbbell, Mail, Lock, User } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
-import { BroProfile } from '../../../shared/types';
-import { PinLoginModal } from '../components/PinLoginModal';
-import { CreateProfileModal } from '../components/CreateProfileModal';
-import { Award, ChevronRight, UserPlus, RefreshCw, Users } from 'lucide-react-native';
+
+const AVATAR_COLORS = [
+  '#0A84FF',
+  '#30D158',
+  '#FF9F0A',
+  '#BF5AF2',
+  '#FF375F',
+  '#64D2FF',
+];
 
 export const ProfileSelectScreen: React.FC = () => {
-  const { profiles, loginWithPin, registerProfile, isLoading, loadProfiles } = useAuth();
-  const [selectedProfile, setSelectedProfile] = useState<BroProfile | null>(null);
-  const [pinModalVisible, setPinModalVisible] = useState(false);
-  const [createModalVisible, setCreateModalVisible] = useState(false);
+  const { signInWithEmail, signUpWithEmail } = useAuth();
 
-  const handleSelect = (profile: BroProfile) => {
-    setSelectedProfile(profile);
-    setPinModalVisible(true);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [selectedColor, setSelectedColor] = useState(AVATAR_COLORS[0]);
+
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const handleSubmit = async () => {
+    setError('');
+    setMessage('');
+
+    if (!email.trim() || !password) {
+      setError('Informe seu e-mail e sua senha.');
+      return;
+    }
+
+    if (isRegistering) {
+      if (!name.trim()) {
+        setError('Informe seu nome completo.');
+        return;
+      }
+
+      if (!email.trim().includes('@')) {
+        setError('Informe um e-mail válido.');
+        return;
+      }
+
+      if (password.length < 6) {
+        setError('A senha deve ter pelo menos 6 caracteres.');
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        setError('As senhas não coincidem.');
+        return;
+      }
+    }
+
+    setLoading(true);
+
+    try {
+      if (isRegistering) {
+        const initials = name
+          .trim()
+          .split(/\s+/)
+          .map((part) => part[0])
+          .slice(0, 2)
+          .join('')
+          .toUpperCase();
+
+        await signUpWithEmail({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          password,
+          initials,
+          avatar_color: selectedColor,
+        });
+
+        setMessage(
+          'Cadastro realizado! Verifique seu e-mail para confirmar sua conta. Depois, faça login.'
+        );
+
+        setIsRegistering(false);
+        setPassword('');
+        setConfirmPassword('');
+      } else {
+        await signInWithEmail(
+          email.trim().toLowerCase(),
+          password
+        );
+      }
+    } catch (e: any) {
+      const errorMessage =
+        e?.message || 'Não foi possível realizar a operação.';
+
+      if (errorMessage.includes('PROFILE_NOT_FOUND')) {
+        setError('Não encontramos um perfil GymBros vinculado a esta conta.');
+      } else if (errorMessage.includes('PROFILE_EMAIL_AMBIGUOUS')) {
+        setError('Existem vários perfis com este e-mail. Procure o administrador.');
+      } else if (errorMessage.includes('PROFILE_ALREADY_LINKED')) {
+        setError('Este perfil já está vinculado a outra conta.');
+      } else if (
+        errorMessage.includes('EMAIL_NOT_VERIFIED') ||
+        errorMessage.includes('Confirme seu e-mail')
+      ) {
+        setError('Confirme seu e-mail antes de acessar.');
+      } else {
+        setError(errorMessage);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleMode = () => {
+    setIsRegistering((current) => !current);
+    setError('');
+    setMessage('');
+    setName('');
+    setEmail('');
+    setPassword('');
+    setConfirmPassword('');
+    setSelectedColor(AVATAR_COLORS[0]);
   };
 
   return (
-    <ScrollView
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: 'center',
-        backgroundColor: '#0A0D14',
-        paddingHorizontal: 20,
-        paddingTop: 60,
-        paddingBottom: 40,
-      }}
-      className="bg-slate-950 px-5 pt-20 pb-10"
-      style={{ backgroundColor: '#0A0D14', flex: 1 }}
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: '#0A0D14' }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View className="items-center mb-10" style={{ alignItems: 'center', marginBottom: 40 }}>
-        <Text
-          className="text-4xl font-extrabold text-slate-50 tracking-tight"
-          style={{ fontSize: 36, fontWeight: '800', color: '#F8FAFC', letterSpacing: -0.5 }}
-        >
-          GymBros
-        </Text>
-        <Text
-          className="text-slate-400 text-base mt-2 text-center"
-          style={{ color: '#94A3B8', fontSize: 16, marginTop: 8, textAlign: 'center' }}
-        >
-          Selecione seu perfil para iniciar
-        </Text>
-      </View>
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: 'center',
+          padding: 28,
+        }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={{ alignItems: 'center', marginBottom: 42 }}>
+          <View
+            style={{
+              backgroundColor: '#0A84FF20',
+              padding: 20,
+              borderRadius: 24,
+              marginBottom: 20,
+            }}
+          >
+            <Dumbbell color="#0A84FF" size={38} />
+          </View>
 
-      {isLoading ? (
-        <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 48, gap: 16 }}>
-          <ActivityIndicator size="large" className="text-blue-500" />
-          <Text style={{ color: '#94A3B8', fontSize: 15, fontWeight: '500' }}>
-            Carregando perfis do banco...
+          <Text style={{ color: '#FFFFFF', fontSize: 34, fontWeight: '900' }}>
+            GymBros
+          </Text>
+
+          <Text
+            style={{
+              color: '#94A3B8',
+              fontSize: 14,
+              marginTop: 10,
+              textAlign: 'center',
+            }}
+          >
+            Sua evolução começa aqui.
           </Text>
         </View>
-      ) : profiles.length === 0 ? (
+
         <View
           style={{
             backgroundColor: '#161B26',
-            borderRadius: 20,
+            borderRadius: 22,
             padding: 24,
             borderWidth: 1,
             borderColor: '#262F42',
-            alignItems: 'center',
-            gap: 16,
           }}
         >
-          <View
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 28,
-              backgroundColor: '#0A84FF15',
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            <Users className="text-blue-500" size={28} />
+          <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800' }}>
+            {isRegistering ? 'Criar conta e perfil' : 'Bem-vindo de volta!'}
+          </Text>
+
+          <Text style={{ color: '#94A3B8', marginTop: 8, marginBottom: 24 }}>
+            {isRegistering
+              ? 'Preencha seus dados para começar.'
+              : 'Entre com seu e-mail e sua senha.'}
+          </Text>
+
+          {isRegistering && (
+            <View style={fieldStyle}>
+              <User color="#64748B" size={19} />
+              <TextInput
+                placeholder="Nome completo"
+                placeholderTextColor="#64748B"
+                value={name}
+                onChangeText={setName}
+                autoCapitalize="words"
+                autoCorrect={false}
+                style={inputStyle}
+              />
+            </View>
+          )}
+
+          <View style={fieldStyle}>
+            <Mail color="#64748B" size={19} />
+            <TextInput
+              placeholder="Seu e-mail"
+              placeholderTextColor="#64748B"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={inputStyle}
+            />
           </View>
 
-          <View style={{ alignItems: 'center', gap: 6 }}>
-            <Text style={{ color: '#F8FAFC', fontSize: 18, fontWeight: '700', textAlign: 'center' }}>
-              Nenhum perfil encontrado
-            </Text>
-            <Text style={{ color: '#94A3B8', fontSize: 14, textAlign: 'center', lineHeight: 20 }}>
-              Crie o primeiro perfil de bro ou tente recarregar do banco de dados.
-            </Text>
+          <View style={fieldStyle}>
+            <Lock color="#64748B" size={19} />
+            <TextInput
+              placeholder="Sua senha"
+              placeholderTextColor="#64748B"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              style={inputStyle}
+            />
           </View>
 
-          <View style={{ width: '100%', gap: 12, marginTop: 8 }}>
-            <TouchableOpacity
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: '#0A84FF',
-                borderRadius: 14,
-                padding: 16,
-                gap: 8,
-              }}
-              onPress={() => setCreateModalVisible(true)}
-              activeOpacity={0.8}
-            >
-              <UserPlus className="text-white" size={18} />
-              <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 15 }}>
-                Criar Novo Perfil
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: '#1E2536',
-                borderRadius: 14,
-                padding: 14,
-                borderWidth: 1,
-                borderColor: '#262F42',
-                gap: 8,
-              }}
-              onPress={() => loadProfiles()}
-              activeOpacity={0.8}
-            >
-              <RefreshCw className="text-slate-400" size={16} />
-              <Text style={{ color: '#94A3B8', fontWeight: '600', fontSize: 14 }}>
-                Tentar Novamente
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      ) : (
-        <View className="space-y-4 gap-4" style={{ gap: 16 }}>
-          {profiles.map((profile) => (
-            <TouchableOpacity
-              key={profile.id}
-              className="flex-row items-center bg-slate-900 rounded-2xl p-5 border border-slate-800 gap-4"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: '#161B26',
-                borderRadius: 20,
-                padding: 20,
-                borderWidth: 1,
-                borderColor: '#262F42',
-                gap: 16,
-              }}
-              onPress={() => handleSelect(profile)}
-              activeOpacity={0.8}
-            >
-              <Avatar initials={profile.initials} color={profile.avatar_color} size={56} />
-
-              <View className="flex-1" style={{ flex: 1 }}>
-                <Text className="text-slate-50 text-lg font-bold tracking-tight" style={{ color: '#F8FAFC', fontSize: 18, fontWeight: '700' }}>
-                  {profile.name}
-                </Text>
-
-                <View className="flex-row items-center gap-1.5 mt-1" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                  <Award className="text-amber-400" size={14} />
-                  <Text className="text-amber-400 font-semibold text-xs" style={{ color: '#FFD60A', fontWeight: '600', fontSize: 12 }}>
-                    {profile.bro_points} Bro Points
-                  </Text>
-                </View>
+          {isRegistering && (
+            <>
+              <View style={fieldStyle}>
+                <Lock color="#64748B" size={19} />
+                <TextInput
+                  placeholder="Confirmar senha"
+                  placeholderTextColor="#64748B"
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  style={inputStyle}
+                />
               </View>
 
-              <ChevronRight className="text-slate-500" size={20} />
-            </TouchableOpacity>
-          ))}
+              <View style={{ marginTop: 8, marginBottom: 24 }}>
+                <Text
+                  style={{
+                    color: '#FFFFFF',
+                    fontWeight: '700',
+                    fontSize: 15,
+                    marginBottom: 16,
+                  }}
+                >
+                  Escolha a cor do seu perfil
+                </Text>
+
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  {AVATAR_COLORS.map((color) => {
+                    const selected = selectedColor === color;
+
+                    return (
+                      <TouchableOpacity
+                        key={color}
+                        onPress={() => setSelectedColor(color)}
+                        activeOpacity={0.75}
+                        accessibilityRole="radio"
+                        accessibilityLabel={`Cor ${color}`}
+                        accessibilityState={{ selected }}
+                        style={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: 20,
+                          backgroundColor: color,
+                          borderWidth: selected ? 3 : 1,
+                          borderColor: selected ? '#FFFFFF' : '#64748B',
+                        }}
+                      />
+                    );
+                  })}
+                </View>
+              </View>
+            </>
+          )}
+
+          {!!error && (
+            <Text
+              accessibilityRole="alert"
+              style={{ color: '#FF6B6B', marginBottom: 16, fontSize: 13 }}
+            >
+              {error}
+            </Text>
+          )}
+
+          {!!message && (
+            <Text
+              accessibilityRole="alert"
+              style={{ color: '#30D158', marginBottom: 16, fontSize: 13 }}
+            >
+              {message}
+            </Text>
+          )}
 
           <TouchableOpacity
-            className="flex-row items-center justify-center bg-slate-900 border border-dashed border-blue-500 rounded-2xl p-5 gap-3 mt-2"
+            onPress={handleSubmit}
+            disabled={loading}
+            accessibilityRole="button"
             style={{
-              flexDirection: 'row',
+              backgroundColor: '#0A84FF',
+              borderRadius: 12,
+              padding: 17,
               alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: '#161B26',
-              borderWidth: 1,
-              borderStyle: 'dashed',
-              borderColor: '#0A84FF',
-              borderRadius: 20,
-              padding: 20,
-              gap: 12,
-              marginTop: 8,
+              opacity: loading ? 0.6 : 1,
             }}
-            onPress={() => setCreateModalVisible(true)}
-            activeOpacity={0.8}
           >
-            <UserPlus className="text-blue-500" size={20} />
-            <Text className="text-blue-500 font-bold text-base" style={{ color: '#0A84FF', fontWeight: '700', fontSize: 16 }}>
-              + Criar Perfil de Bro
+            {loading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }}>
+                {isRegistering ? 'Criar minha conta' : 'Entrar'}
+              </Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={toggleMode}
+            accessibilityRole="button"
+            style={{ alignItems: 'center', marginTop: 24 }}
+          >
+            <Text style={{ color: '#94A3B8', fontSize: 14 }}>
+              {isRegistering ? 'Já tem uma conta? ' : 'Ainda não tem conta? '}
+              <Text style={{ color: '#0A84FF', fontWeight: '800' }}>
+                {isRegistering ? 'Fazer login' : 'Criar conta'}
+              </Text>
             </Text>
           </TouchableOpacity>
         </View>
-      )}
 
-      <PinLoginModal
-        visible={pinModalVisible}
-        profile={selectedProfile}
-        onClose={() => setPinModalVisible(false)}
-        onSuccess={(profileId, pin) => {
-          setPinModalVisible(false);
-          loginWithPin(profileId, pin);
-        }}
-      />
-
-      <CreateProfileModal
-        visible={createModalVisible}
-        onClose={() => setCreateModalVisible(false)}
-        onSubmit={async (data) => {
-          const created = await registerProfile(data);
-          setSelectedProfile(created);
-          setCreateModalVisible(false);
-        }}
-      />
-    </ScrollView>
+        <Text
+          style={{
+            color: '#475569',
+            textAlign: 'center',
+            marginTop: 28,
+            fontSize: 12,
+          }}
+        >
+          GYMBROS • TREINE JUNTO. EVOLUA JUNTO.
+        </Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
+};
+
+const fieldStyle = {
+  flexDirection: 'row' as const,
+  alignItems: 'center' as const,
+  backgroundColor: '#0A0D14',
+  borderRadius: 12,
+  borderWidth: 1,
+  borderColor: '#30394B',
+  paddingHorizontal: 14,
+  marginBottom: 14,
+};
+
+const inputStyle = {
+  flex: 1,
+  color: '#FFFFFF',
+  padding: 15,
+  fontSize: 15,
 };

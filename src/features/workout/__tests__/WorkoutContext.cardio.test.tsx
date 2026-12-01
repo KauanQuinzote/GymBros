@@ -85,17 +85,19 @@ describe('WorkoutContext - cardio (issue #10)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockedUseAuth.mockReturnValue({
+      authUserId: null,
+      signInWithEmail: jest.fn(),
+      signUpWithEmail: jest.fn(),
+      signOutAccount: jest.fn(),
       activeProfile: profile,
       partnerProfile: null,
       profiles: [profile],
       isPartnerOnline: false,
       partnerStatus: 'OFFLINE',
       onlineBros: [],
-      loginWithPin: jest.fn(),
       logout: jest.fn(),
       addBroPoints,
       incrementStreak: jest.fn().mockResolvedValue(undefined),
-      registerProfile: jest.fn().mockResolvedValue(profile),
       loadProfiles: jest.fn().mockResolvedValue(undefined),
       trackPresenceStatus: jest.fn().mockResolvedValue(undefined),
       setPresenceScope: jest.fn(),

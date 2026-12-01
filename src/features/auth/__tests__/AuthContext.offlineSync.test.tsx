@@ -25,6 +25,15 @@ const mockChannel: any = {
 jest.mock('../../../shared/services/supabaseClient', () => ({
   isSupabaseConfigured: true,
   supabase: {
+    auth: {
+      getSession: jest.fn().mockResolvedValue({
+        data: { session: { user: { id: 'auth-1' } } },
+        error: null,
+      }),
+      onAuthStateChange: jest.fn().mockReturnValue({
+        data: { subscription: { unsubscribe: jest.fn() } },
+      }),
+    },
     from: jest.fn(() => ({ select: mockSelect, update: mockUpdate })),
     channel: jest.fn(() => mockChannel),
     removeChannel: jest.fn(),
@@ -33,6 +42,7 @@ jest.mock('../../../shared/services/supabaseClient', () => ({
 
 const dbProfile = {
   id: 'profile-1',
+  auth_user_id: 'auth-1',
   name: 'Ana Silva',
   initials: 'AS',
   avatar_color: '#0A84FF',
@@ -50,14 +60,11 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
   <AuthProvider>{children}</AuthProvider>
 );
 
-/** Abre o app (monta o provider) com o servidor devolvendo `serverProfile` e faz login. */
+/** Abre o app (monta o provider) com o servidor devolvendo `serverProfile`. */
 const openApp = async (serverProfile: Partial<typeof dbProfile> = {}) => {
   mockSelect.mockResolvedValue({ data: [{ ...dbProfile, ...serverProfile }], error: null });
   const hook = renderHook(() => useAuth(), { wrapper });
-  await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
-  act(() => {
-    hook.result.current.loginWithPin(dbProfile.id, dbProfile.pin_code);
-  });
+  await waitFor(() => expect(hook.result.current.activeProfile).not.toBeNull());
   return hook;
 };
 

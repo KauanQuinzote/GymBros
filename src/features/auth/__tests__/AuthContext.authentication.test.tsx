@@ -1,15 +1,35 @@
+
 /**
  * @jest-environment jsdom
  */
 import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { AuthProvider, useAuth } from '../context/AuthContext';
-import { LocalStorageService } from '../../../shared/services/storage';
-import { BroProfile } from '../../../shared/types';
+import { supabase } from '../../../shared/services/supabaseClient';
 
 jest.mock('../../../shared/services/supabaseClient', () => ({
-  isSupabaseConfigured: false,
-  supabase: null,
+  isSupabaseConfigured: true,
+  supabase: {
+    auth: {
+      getSession: jest.fn().mockResolvedValue({
+        data: { session: null },
+        error: null,
+      }),
+      onAuthStateChange: jest.fn(() => ({
+        data: {
+          subscription: {
+            unsubscribe: jest.fn(),
+          },
+        },
+      })),
+      signInWithPassword: jest.fn(),
+      signUp: jest.fn(),
+      signOut: jest.fn().mockResolvedValue({
+        error: null,
+      }),
+    },
+    from: jest.fn(),
+  },
 }));
 
 jest.mock('../../../shared/services/storage', () => ({
@@ -20,128 +40,185 @@ jest.mock('../../../shared/services/storage', () => ({
   },
 }));
 
-const profile: BroProfile = {
-  id: 'profile-1',
-  name: 'Ana Silva',
-  initials: 'AS',
-  avatar_color: '#0A84FF',
-  pin_code: '1234',
-  email: 'ana@example.com',
-  bro_points: 20,
-  streak: 2,
-};
-
-const otherProfile: BroProfile = {
-  id: 'profile-2',
-  name: 'Bruno Costa',
-  initials: 'BC',
-  avatar_color: '#30D158',
-  pin_code: '5678',
-  bro_points: 100,
-  streak: 4,
-};
-
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <AuthProvider>{children}</AuthProvider>
 );
 
-describe('AuthContext - autenticação e cadastro', () => {
+describe('AuthContext - autenticação por e-mail e senha', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.mocked(LocalStorageService.getProfiles).mockResolvedValue([profile]);
-    jest.mocked(LocalStorageService.saveProfiles).mockResolvedValue(undefined);
+
+    jest.mocked(supabase!.auth.getSession).mockResolvedValue({
+      data: { session: null },
+      error: null,
+    } as any);
+
+    jest.mocked(supabase!.auth.signUp).mockResolvedValue({
+      data: {
+        user: {
+          id: 'user-1',
+          email: 'ana@example.com',
+        },
+        session: null,
+      },
+      error: null,
+    } as any);
+
+    jest.mocked(supabase!.auth.signOut).mockResolvedValue({
+      error: null,
+    } as any);
   });
 
-  it('autentica quando o perfil e o PIN correspondem', async () => {
+  it('inicia sem perfil ativo quando não existe sessão autenticada', async () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
 
-    let authenticated = false;
-    act(() => {
-      authenticated = result.current.loginWithPin(profile.id, '1234');
-    });
-
-    expect(authenticated).toBe(true);
-    expect(result.current.activeProfile).toEqual(profile);
-  });
-
-  it.each([
-    ['PIN incorreto', profile.id, '0000'],
-    ['perfil inexistente', 'unknown-profile', '1234'],
-  ])('recusa autenticação com %s', async (_case, profileId, pin) => {
-    const { result } = renderHook(() => useAuth(), { wrapper });
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    let authenticated = true;
-    act(() => {
-      authenticated = result.current.loginWithPin(profileId, pin);
-    });
-
-    expect(authenticated).toBe(false);
+    expect(result.current.authUserId).toBeNull();
     expect(result.current.activeProfile).toBeNull();
+    expect(result.current.profiles).toEqual([]);
   });
 
-  it('credita os pontos ao perfil autenticado sem alterar os demais perfis', async () => {
-    jest.mocked(LocalStorageService.getProfiles).mockResolvedValue([profile, otherProfile]);
+  it('cria conta enviando nome, iniciais e cor ao Supabase Auth', async () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
 
-    act(() => {
-      result.current.loginWithPin(profile.id, profile.pin_code);
-    });
-
     await act(async () => {
-      await result.current.addBroPoints(185);
-    });
-
-    expect(result.current.profiles).toEqual([
-      { ...profile, bro_points: 205 },
-      otherProfile,
-    ]);
-    expect(result.current.activeProfile).toEqual({ ...profile, bro_points: 205 });
-    expect(LocalStorageService.saveProfiles).toHaveBeenLastCalledWith(result.current.profiles);
-  });
-
-  it('cadastra o perfil com pontuação inicial zerada e salva a lista local', async () => {
-    const { result } = renderHook(() => useAuth(), { wrapper });
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    let createdProfile: BroProfile | undefined;
-    await act(async () => {
-      createdProfile = await result.current.registerProfile({
-        name: 'Bruno Costa',
-        initials: 'BC',
+      await result.current.signUpWithEmail({
+        name: 'Ana Silva',
+        email: 'ANA@EXAMPLE.COM',
+        password: 'senha123',
+        initials: 'AS',
         avatar_color: '#30D158',
-        pin_code: '5678',
-        email: 'bruno@example.com',
       });
     });
 
-    expect(createdProfile).toEqual(
-      expect.objectContaining({
-        name: 'Bruno Costa',
-        initials: 'BC',
-        avatar_color: '#30D158',
-        pin_code: '5678',
-        email: 'bruno@example.com',
-        bro_points: 0,
-        streak: 0,
-      })
-    );
-    expect(createdProfile?.id).toBeTruthy();
-    expect(result.current.profiles).toContainEqual(createdProfile);
-    expect(LocalStorageService.saveProfiles).toHaveBeenLastCalledWith(result.current.profiles);
+    expect(supabase!.auth.signUp).toHaveBeenCalledWith({
+      email: 'ana@example.com',
+      password: 'senha123',
+      options: {
+        data: {
+          name: 'Ana Silva',
+          initials: 'AS',
+          avatar_color: '#30D158',
+        },
+      },
+    });
+  });
+
+  it('não permite cadastro sem nome', async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await act(async () => {
+      await expect(
+        result.current.signUpWithEmail({
+          name: '',
+          email: 'ana@example.com',
+          password: 'senha123',
+          initials: 'AS',
+          avatar_color: '#0A84FF',
+        })
+      ).rejects.toThrow('Informe seu nome.');
+    });
+
+    expect(supabase!.auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it('não permite senha com menos de seis caracteres', async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await act(async () => {
+      await expect(
+        result.current.signUpWithEmail({
+          name: 'Ana Silva',
+          email: 'ana@example.com',
+          password: '123',
+          initials: 'AS',
+          avatar_color: '#0A84FF',
+        })
+      ).rejects.toThrow('A senha deve ter pelo menos 6 caracteres.');
+    });
+
+    expect(supabase!.auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it('não permite cores fora das seis opções oficiais', async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await act(async () => {
+      await expect(
+        result.current.signUpWithEmail({
+          name: 'Ana Silva',
+          email: 'ana@example.com',
+          password: 'senha123',
+          initials: 'AS',
+          avatar_color: '#FFFFFF',
+        })
+      ).rejects.toThrow('Selecione uma cor válida para seu perfil.');
+    });
+
+    expect(supabase!.auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it('propaga erros retornados pelo Supabase durante o cadastro', async () => {
+    jest.mocked(supabase!.auth.signUp).mockResolvedValue({
+      data: { user: null, session: null },
+      error: { message: 'Email already registered' },
+    } as any);
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await act(async () => {
+      await expect(
+        result.current.signUpWithEmail({
+          name: 'Ana Silva',
+          email: 'ana@example.com',
+          password: 'senha123',
+          initials: 'AS',
+          avatar_color: '#0A84FF',
+        })
+      ).rejects.toEqual({
+        message: 'Email already registered',
+      });
+    });
+  });
+
+  it('realiza logout e limpa o estado da autenticação', async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.signOutAccount();
+    });
+
+    expect(supabase!.auth.signOut).toHaveBeenCalled();
+    expect(result.current.activeProfile).toBeNull();
+    expect(result.current.profiles).toEqual([]);
+    expect(result.current.authUserId).toBeNull();
   });
 });
+jest.mock('../services/persistProfileStats', () => ({
+  persistProfileStats: jest.fn().mockResolvedValue(true),
+}));
+
+jest.mock('../services/pendingProfileStats', () => ({
+  clearPendingStats: jest.fn().mockResolvedValue(undefined),
+  getPendingStats: jest.fn().mockResolvedValue({}),
+  markPendingStats: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock('../../../shared/utils/localDate', () => ({
+  toLocalDateString: jest.fn(() => '2026-12-01'),
+}));
+
+jest.mock('../domain/computeNextStreak', () => ({
+  computeNextStreak: jest.fn(),
+}));
