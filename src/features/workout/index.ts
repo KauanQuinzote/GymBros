@@ -6,11 +6,15 @@ export * from './utils/workoutFormatters';
 
 // Domain & Services
 export * from './domain/cardio';
+export * from './domain/setTypes';
+export * from './domain/bisetFlow';
 export * from './services/cardioService';
+export * from './services/workoutCalculator';
 
 // Hooks
 export * from './hooks/useActiveWorkoutSession';
 export * from './hooks/useWorkoutsHub';
+export * from './hooks/useAdvancedSetLogging';
 
 // Screens
 export * from './screens/ActiveWorkoutScreen';
@@ -36,3 +40,8 @@ export * from './components/CardioTypeSelector';
 export * from './components/CardioMetricsInputGrid';
 export * from './components/CardioLogModal';
 export * from './components/CardioSessionSection';
+export * from './components/SetTypeBadge';
+export * from './components/SetRowItem';
+export * from './components/AddSetTypeSelectorModal';
+export * from './components/DropsetSubsetsEditor';
+export * from './components/AdvancedSetControls';

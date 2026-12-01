@@ -67,6 +67,14 @@ export interface CardioSessionSummary {
   modalities: CardioModality[];
 }
 
+export const SET_TYPES = ['normal', 'warmup', 'feeder', 'dropset', 'biset'] as const;
+export type SetType = (typeof SET_TYPES)[number];
+
+export interface DropsetSubset {
+  weight_kg: number;
+  reps: number;
+}
+
 export interface WorkoutSetLog {
   id: string;
   session_id: string;
@@ -75,6 +83,12 @@ export interface WorkoutSetLog {
   weight_kg: number;
   reps: number;
   is_pr?: boolean;
+  /** Ausente em logs antigos: tratar como 'normal'. */
+  set_type?: SetType;
+  /** Drops subsequentes ao top set (weight_kg/reps) de um Drop-set. */
+  dropset_subsets?: DropsetSubset[];
+  /** Nome do exercício pareado em um Bi-set. */
+  biset_linked_exercise?: string;
   created_at: string;
 }
 

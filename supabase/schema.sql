@@ -47,6 +47,11 @@ CREATE TABLE IF NOT EXISTS public.workout_logs (
   weight_kg NUMERIC(5,2) NOT NULL,
   reps INT NOT NULL,
   is_pr BOOLEAN DEFAULT FALSE,
+  -- Series avancadas (issue #9). Migration: 20261129000000_add_advanced_set_types.sql
+  set_type TEXT NOT NULL DEFAULT 'normal'
+    CHECK (set_type IN ('normal', 'warmup', 'feeder', 'dropset', 'biset')),
+  dropset_subsets JSONB CHECK (dropset_subsets IS NULL OR jsonb_typeof(dropset_subsets) = 'array'),
+  biset_linked_exercise TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

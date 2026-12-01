@@ -1,4 +1,5 @@
 import { ExerciseDefinition, WorkoutRoutine, WorkoutSession, WorkoutSetLog } from '../../../shared/types';
+import { WorkoutCalculatorService } from '../services/workoutCalculator';
 
 /**
  * Generates an RFC 4122 v4 UUID using crypto.randomUUID when available, with Math.random fallback.
@@ -84,13 +85,16 @@ export function stepReps(current: string, delta: number): string {
 
 /**
  * Computes set completion metrics for an exercise within the current session logs.
+ * Warm-up and feeder sets are not working sets and do not count towards the target.
  */
 export function computeExerciseProgress(
   logs: WorkoutSetLog[],
   exerciseName: string,
   targetSets: number
 ): { completed: number; target: number; ratio: number; isDone: boolean } {
-  const completed = logs.filter((log) => log.exercise_name === exerciseName).length;
+  const completed = logs.filter(
+    (log) => log.exercise_name === exerciseName && WorkoutCalculatorService.isWorkingSet(log.set_type)
+  ).length;
   const target = Math.max(targetSets, 1);
   const ratio = Math.min(1, completed / target);
   const isDone = completed >= target;

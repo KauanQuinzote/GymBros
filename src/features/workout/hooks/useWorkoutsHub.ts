@@ -11,6 +11,7 @@ export function useWorkoutsHub(onStartWorkout?: () => void) {
   const {
     routines,
     activeSession,
+    partnerActiveSession,
     isSessionMinimized,
     resumeWorkout,
     startWorkout,
@@ -98,6 +99,7 @@ export function useWorkoutsHub(onStartWorkout?: () => void) {
   return {
     routines,
     activeSession,
+    partnerActiveSession,
     isSessionMinimized,
     totalSetsCount,
     selectedRoutine,

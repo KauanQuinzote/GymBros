@@ -21,6 +21,8 @@ import { RestTimerFeedbackService } from '../services/restTimerFeedback';
 import { useCommunity } from '../../communities';
 import { shouldNotifyWorkoutStart } from '../domain/shouldNotifyWorkoutStart';
 import { CardioMetricValues, CardioService } from '../services/cardioService';
+import { AdvancedSetOptions, AdvancedSetOptionsSchema } from '../domain/setTypes';
+import { WorkoutCalculatorService } from '../services/workoutCalculator';
 
 interface WorkoutContextType {
   activeSession: WorkoutSession | null;
@@ -32,7 +34,12 @@ interface WorkoutContextType {
   startWorkout: (routine: WorkoutRoutine) => Promise<void>;
   minimizeWorkout: () => void;
   resumeWorkout: () => void;
-  logSet: (exerciseName: string, weightKg: number, reps: number) => Promise<void>;
+  logSet: (
+    exerciseName: string,
+    weightKg: number,
+    reps: number,
+    options?: AdvancedSetOptions
+  ) => Promise<void>;
   finishWorkout: () => Promise<{ broPointsEarned: number; cardioSummary?: CardioSessionSummary }>;
   cardioLogs: CardioLogEntry[];
   /** Registra um cardio na sessão ativa. Retorna false se não houver sessão ou as métricas forem inválidas. */
@@ -85,6 +92,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     DEFAULT_REST_TIMER_SETTINGS,
   );
   const timerCompletedRef = useRef(false);
+  const previousProfileIdRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     LocalStorageService.getRestTimerSettings().then(setRestTimerSettings);
@@ -101,6 +109,24 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   const activeProfileId = activeProfile?.id;
+
+  useEffect(() => {
+    if (previousProfileIdRef.current === activeProfileId) return;
+    previousProfileIdRef.current = activeProfileId;
+
+    setActiveSession((currentSession) =>
+      activeProfileId && currentSession?.user_id === activeProfileId
+        ? currentSession
+        : null
+    );
+    setPartnerActiveSession(null);
+    setCurrentSetLogs([]);
+    setPartnerSetLogs([]);
+    setIsSessionMinimized(false);
+    timerCompletedRef.current = true;
+    setIsTimerRunning(false);
+    setRestTimerSeconds(60);
+  }, [activeProfileId]);
 
   useEffect(() => {
     if (!activeProfileId) {
@@ -186,7 +212,12 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
             const bro = profiles.find((p) => p.id === updated.user_id);
             const broName = bro?.name || 'Seu Bro';
             const routineName = updated.routine_name || 'Treino';
-            NotificationService.notifyWorkoutStarted(broName, routineName);
+            NotificationService.notifyWorkoutStarted(
+              broName,
+              routineName,
+              updated.user_id,
+              updated.id
+            );
           }
         }
       )
@@ -375,11 +406,25 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
-  const logSet = async (exerciseName: string, weightKg: number, reps: number) => {
+  const logSet = async (
+    exerciseName: string,
+    weightKg: number,
+    reps: number,
+    options?: AdvancedSetOptions
+  ) => {
     if (!activeSession) return;
 
+    const parsedOptions = AdvancedSetOptionsSchema.safeParse(options ?? {});
+    if (!parsedOptions.success) {
+      console.warn('[logSet] Opções de série inválidas:', parsedOptions.error.issues);
+      return;
+    }
+    const { setType = 'normal', dropsetSubsets, bisetLinkedExercise, skipRestTimer } = parsedOptions.data;
+
     const setNumber = currentSetLogs.filter((s) => s.exercise_name === exerciseName).length + 1;
-    const isPR = weightKg >= 100 || (setNumber === 1 && weightKg > 50);
+    const isPR =
+      WorkoutCalculatorService.isPrEligible(setType) &&
+      (weightKg >= 100 || (setNumber === 1 && weightKg > 50));
 
     const newLog: WorkoutSetLog = {
       id: generateUuid(),
@@ -389,6 +434,9 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       weight_kg: weightKg,
       reps: reps,
       is_pr: isPR,
+      set_type: setType,
+      ...(setType === 'dropset' && dropsetSubsets ? { dropset_subsets: dropsetSubsets } : {}),
+      ...(setType === 'biset' && bisetLinkedExercise ? { biset_linked_exercise: bisetLinkedExercise } : {}),
       created_at: new Date().toISOString(),
     };
 
@@ -426,7 +474,9 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       logSupabaseError('workout_logs.insert', await supabase.from('workout_logs').insert(newLog));
     }
 
-    startRestTimer(60);
+    if (!skipRestTimer) {
+      startRestTimer(60);
+    }
   };
 
   const logCardio = async (modality: CardioModality, values: CardioMetricValues): Promise<boolean> => {
