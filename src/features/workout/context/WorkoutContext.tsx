@@ -23,6 +23,16 @@ import { shouldNotifyWorkoutStart } from '../domain/shouldNotifyWorkoutStart';
 import { CardioMetricValues, CardioService } from '../services/cardioService';
 import { AdvancedSetOptions, AdvancedSetOptionsSchema } from '../domain/setTypes';
 import { WorkoutCalculatorService } from '../services/workoutCalculator';
+import { Achievement, AchievementService } from '../../gamification';
+
+export interface FinishWorkoutResult {
+  broPointsEarned: number;
+  cardioSummary?: CardioSessionSummary;
+  /** Conquistas desbloqueadas por este treino. */
+  newAchievements: Achievement[];
+  /** Bro Points creditados pelas conquistas (além de broPointsEarned). */
+  achievementPoints: number;
+}
 
 interface WorkoutContextType {
   activeSession: WorkoutSession | null;
@@ -40,7 +50,7 @@ interface WorkoutContextType {
     reps: number,
     options?: AdvancedSetOptions
   ) => Promise<void>;
-  finishWorkout: () => Promise<{ broPointsEarned: number; cardioSummary?: CardioSessionSummary }>;
+  finishWorkout: () => Promise<FinishWorkoutResult>;
   cardioLogs: CardioLogEntry[];
   /** Registra um cardio na sessão ativa. Retorna false se não houver sessão ou as métricas forem inválidas. */
   logCardio: (modality: CardioModality, values: CardioMetricValues) => Promise<boolean>;
@@ -511,8 +521,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return true;
   };
 
-  const finishWorkout = async (): Promise<{ broPointsEarned: number; cardioSummary?: CardioSessionSummary }> => {
-    if (!activeSession) return { broPointsEarned: 0 };
+  const finishWorkout = async (): Promise<FinishWorkoutResult> => {
+    if (!activeSession) return { broPointsEarned: 0, newAchievements: [], achievementPoints: 0 };
 
     stopRestTimer();
 
@@ -543,11 +553,29 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       );
     }
 
+    // Avalia as conquistas com o treino já salvo; uma falha aqui nunca impede concluir o treino.
+    let newAchievements: Achievement[] = [];
+    let achievementPoints = 0;
+    if (activeProfile) {
+      try {
+        const synced = await AchievementService.syncProfile(activeProfile.id, (points) => addBroPoints(points));
+        newAchievements = synced.newlyUnlocked;
+        achievementPoints = synced.pointsGranted;
+      } catch (error) {
+        console.warn('[Conquistas] Falha ao avaliar conquistas do treino:', error);
+      }
+    }
+
     setActiveSession(null);
     setCurrentSetLogs([]);
     setCardioLogs([]);
     setIsSessionMinimized(false);
-    return cardioSummary ? { broPointsEarned: totalEarned, cardioSummary } : { broPointsEarned: totalEarned };
+    return {
+      broPointsEarned: totalEarned,
+      ...(cardioSummary ? { cardioSummary } : {}),
+      newAchievements,
+      achievementPoints,
+    };
   };
 
   const cancelWorkout = async () => {

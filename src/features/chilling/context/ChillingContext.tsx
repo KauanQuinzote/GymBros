@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../../../shared/services/supabaseClient';
 import { useCommunity } from '../../communities';
 import { isNudgeInScope } from '../domain/isNudgeInScope';
+import { AchievementService } from '../../gamification';
 
 const NUDGES_STORAGE_KEY = '@gymbros_nudges_history';
 
@@ -18,7 +19,7 @@ interface ChillingContextType {
 const ChillingContext = createContext<ChillingContextType>({} as ChillingContextType);
 
 export const ChillingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { activeProfile, partnerProfile, profiles } = useAuth();
+  const { activeProfile, partnerProfile, profiles, addBroPoints } = useAuth();
   const [nudgeHistory, setNudgeHistory] = useState<ChillingNudgeLog[]>([]);
   const [activeIncomingNudge, setActiveIncomingNudge] = useState<ChillingNudgeLog | null>(null);
   const { memberIds, isScopeReady } = useCommunity();
@@ -172,6 +173,11 @@ export const ChillingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const updatedHistory = [newNudge, ...nudgeHistory];
     setNudgeHistory(updatedHistory);
     await saveHistoryToStorage(updatedHistory);
+
+    // Conquistas sociais: em segundo plano para não atrasar o envio da provocação.
+    void AchievementService.syncProfile(activeProfile.id, (points) => addBroPoints(points)).catch((error) =>
+      console.warn('[Conquistas] Falha ao avaliar conquistas sociais:', error)
+    );
 
     if (isSupabaseConfigured && supabase) {
       try {

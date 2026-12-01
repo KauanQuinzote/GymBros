@@ -880,7 +880,7 @@ describe('Slice 1B: LocalStorageService.deleteRoutine & WorkoutContext CRUD + Mi
         await act(async () => {
           finishResult = await result.current.finishWorkout();
         });
-        expect(finishResult).toEqual({ broPointsEarned: 185 }); // 50 start + 35 PR set + 100 finish
+        expect(finishResult).toEqual({ broPointsEarned: 185, newAchievements: [], achievementPoints: 0 }); // 50 start + 35 PR set + 100 finish
         expect(result.current.activeSession).toBeNull();
 
         await act(async () => {
@@ -930,7 +930,7 @@ describe('Slice 1B: LocalStorageService.deleteRoutine & WorkoutContext CRUD + Mi
         await act(async () => {
           finishResult = await result.current.finishWorkout();
         });
-        expect(finishResult).toEqual({ broPointsEarned: 0 });
+        expect(finishResult).toEqual({ broPointsEarned: 0, newAchievements: [], achievementPoints: 0 });
         expect(stableAuthValue.addBroPoints).not.toHaveBeenCalled();
         expect(stableAuthValue.incrementStreak).not.toHaveBeenCalled();
 
