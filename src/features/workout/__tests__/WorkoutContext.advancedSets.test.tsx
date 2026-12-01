@@ -90,6 +90,10 @@ describe('WorkoutContext - séries avançadas (issue #9)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockedUseAuth.mockReturnValue({
+      authUserId: null,
+      signInWithEmail: jest.fn(),
+      signUpWithEmail: jest.fn(),
+      signOutAccount: jest.fn(),
       activeProfile: profile,
       partnerProfile: null,
       profiles: [profile],
