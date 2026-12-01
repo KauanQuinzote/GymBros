@@ -81,6 +81,8 @@ describe('ActiveWorkoutScreen - registro de série', () => {
       resumeWorkout: jest.fn(),
       logSet,
       finishWorkout: jest.fn().mockResolvedValue({ broPointsEarned: 150 }),
+      cardioLogs: [],
+      logCardio: jest.fn().mockResolvedValue(true),
       cancelWorkout: jest.fn().mockResolvedValue(undefined),
       restTimerSeconds: 60,
       isTimerRunning: false,

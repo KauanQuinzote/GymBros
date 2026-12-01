@@ -248,6 +248,8 @@ export const AuthProvider: React.FC<{
   const [isLoading, setIsLoading] = useState(true);
 
   const [authUserId, setAuthUserId] = useState<string | null>(null);
+  // Evita limpar o cache local antes de getSession() confirmar que não há sessão.
+  const [hasResolvedSession, setHasResolvedSession] = useState(false);
 
   const [presenceScope, setPresenceScope] =
     useState<string | null>(null);
@@ -267,6 +269,7 @@ export const AuthProvider: React.FC<{
    */
   useEffect(() => {
     if (!supabase) {
+      setHasResolvedSession(true);
       setIsLoading(false);
       return;
     }
@@ -281,6 +284,7 @@ export const AuthProvider: React.FC<{
         );
 
         if (mounted) {
+          setHasResolvedSession(true);
           setIsLoading(false);
         }
 
@@ -289,6 +293,7 @@ export const AuthProvider: React.FC<{
 
       if (mounted) {
         setAuthUserId(data.session?.user.id ?? null);
+        setHasResolvedSession(true);
       }
     });
 
@@ -297,6 +302,7 @@ export const AuthProvider: React.FC<{
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (mounted) {
         setAuthUserId(session?.user.id ?? null);
+        setHasResolvedSession(true);
       }
     });
 
@@ -378,6 +384,11 @@ export const AuthProvider: React.FC<{
    * Atualiza os dados quando a sessão muda.
    */
   useEffect(() => {
+    // A sessão inicial ainda está sendo recuperada: não apagar dados locais neste intervalo.
+    if (!hasResolvedSession) {
+      return;
+    }
+
     if (authUserId) {
       void loadProfiles(authUserId);
     } else {
@@ -391,7 +402,7 @@ export const AuthProvider: React.FC<{
 
       void LocalStorageService.saveProfiles([]);
     }
-  }, [authUserId]);
+  }, [authUserId, hasResolvedSession]);
 
   const partnerProfile = activeProfile
     ? profiles.find(

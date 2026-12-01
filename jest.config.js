@@ -1,3 +1,8 @@
+// Fuso fixo para a suite inteira (issue #41): testes de data local precisam dar o mesmo
+// resultado em qualquer maquina e na CI (UTC). Precisa ser definido aqui, antes de o Jest
+// criar os workers; alterar process.env.TZ dentro de um arquivo de teste nao tem efeito.
+process.env.TZ = 'America/Sao_Paulo';
+
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'jsdom',
@@ -7,6 +12,7 @@ module.exports = {
     '^react-native$': 'react-native-web',
     '^expo-notifications(.*)$': '<rootDir>/__mocks__/expo-notifications.js',
     '^lucide-react-native$': '<rootDir>/__mocks__/lucide-react-native.js',
+    '^react-native-svg$': '<rootDir>/__mocks__/react-native-svg.js',
   },
   transform: {
     '^.+\\.[jt]sx?$': ['ts-jest', { tsconfig: { jsx: 'react-jsx' } }],

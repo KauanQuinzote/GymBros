@@ -1,4 +1,5 @@
-import { WorkoutRoutine, WorkoutSession, WorkoutSetLog } from '../../../shared/types';
+import { ExerciseDefinition, WorkoutRoutine, WorkoutSession, WorkoutSetLog } from '../../../shared/types';
+import { WorkoutCalculatorService } from '../services/workoutCalculator';
 
 /**
  * Generates an RFC 4122 v4 UUID using crypto.randomUUID when available, with Math.random fallback.
@@ -16,12 +17,13 @@ export function generateUuid(): string {
 }
 
 /**
- * Strips local-only routine_id before persisting a WorkoutSession to Supabase.
+ * Strips local-only fields (routine_id, cardio_summary) before persisting a WorkoutSession to Supabase.
+ * Cardio entries are persisted on their own table (cardio_logs).
  */
 export function toSupabaseSessionPayload(
   session: WorkoutSession
-): Omit<WorkoutSession, 'routine_id'> {
-  const { routine_id: _routineId, ...payload } = session;
+): Omit<WorkoutSession, 'routine_id' | 'cardio_summary'> {
+  const { routine_id: _routineId, cardio_summary: _cardioSummary, ...payload } = session;
   return payload;
 }
 
@@ -83,13 +85,16 @@ export function stepReps(current: string, delta: number): string {
 
 /**
  * Computes set completion metrics for an exercise within the current session logs.
+ * Warm-up and feeder sets are not working sets and do not count towards the target.
  */
 export function computeExerciseProgress(
   logs: WorkoutSetLog[],
   exerciseName: string,
   targetSets: number
 ): { completed: number; target: number; ratio: number; isDone: boolean } {
-  const completed = logs.filter((log) => log.exercise_name === exerciseName).length;
+  const completed = logs.filter(
+    (log) => log.exercise_name === exerciseName && WorkoutCalculatorService.isWorkingSet(log.set_type)
+  ).length;
   const target = Math.max(targetSets, 1);
   const ratio = Math.min(1, completed / target);
   const isDone = completed >= target;
@@ -115,4 +120,28 @@ export function createFreeWorkoutRoutine(profileId?: string): WorkoutRoutine {
       },
     ],
   };
+}
+
+/**
+ * Resolves the exercises of the active session from its routine (by id, then title),
+ * falling back to a single placeholder exercise when the routine is unknown or empty.
+ */
+export function resolveSessionExercises(
+  session: WorkoutSession | null,
+  routines: WorkoutRoutine[]
+): ExerciseDefinition[] {
+  const routine = session
+    ? routines.find((r) => r.id === session.routine_id) ||
+      routines.find((r) => r.title === session.routine_name)
+    : undefined;
+  if (routine?.exercises?.length) return routine.exercises;
+  return [
+    {
+      id: 'ex-def-1',
+      name: session?.current_exercise || 'Exercício Inicial',
+      defaultSets: 4,
+      defaultReps: 10,
+      targetMuscle: 'Geral',
+    },
+  ];
 }

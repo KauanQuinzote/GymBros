@@ -1,8 +1,9 @@
 import React from 'react';
 import { View, Text } from 'react-native';
-import { Dumbbell, CheckCircle2 } from 'lucide-react-native';
+import { Dumbbell } from 'lucide-react-native';
 import { ExerciseDefinition, WorkoutSetLog } from '../../../shared/types';
 import { computeExerciseProgress } from '../utils/workoutFormatters';
+import { SetRowItem } from './SetRowItem';
 
 interface ActiveExerciseTableProps {
   currentExercise: ExerciseDefinition;
@@ -61,15 +62,7 @@ export const ActiveExerciseTable: React.FC<ActiveExerciseTableProps> = ({
         </View>
 
         {logsForCurrentExercise.map((log) => (
-          <View key={log.id} className="flex-row justify-between items-center py-2 border-b border-slate-800">
-            <Text className="text-blue-500 text-sm font-bold flex-1 text-center tabular-nums">#{log.set_number}</Text>
-            <Text className="text-slate-50 text-sm font-medium flex-1 text-center tabular-nums">{log.weight_kg} kg</Text>
-            <Text className="text-slate-50 text-sm font-medium flex-1 text-center tabular-nums">{log.reps} reps</Text>
-            <View className="flex-1 flex-row justify-center items-center gap-1">
-              {log.is_pr && <Text className="text-amber-400 text-[10px] font-bold">PR</Text>}
-              <CheckCircle2 className="text-emerald-400" size={16} />
-            </View>
-          </View>
+          <SetRowItem key={log.id} log={log} />
         ))}
 
         {logsForCurrentExercise.length === 0 && (
