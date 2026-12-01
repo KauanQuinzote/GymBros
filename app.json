@@ -38,7 +38,10 @@
     },
     "plugins": [
       "expo-audio",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-font",
+      "expo-status-bar",
+      "expo-asset"
     ],
     "extra": {
       "eas": {

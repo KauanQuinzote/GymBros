@@ -58,7 +58,7 @@ const MainNavigation: React.FC = () => {
 
   return (
     <SafeAreaView className="flex-1 bg-slate-950">
-      <StatusBar barStyle="light-content" backgroundColor="#0A0D14" />
+      <StatusBar barStyle="light-content" />
       <NudgeModal onReplyPress={() => setActiveTab('chilling')} />
 
       {/* Main Content Area */}

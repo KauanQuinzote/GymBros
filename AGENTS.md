@@ -1,6 +1,6 @@
 # AGENTS.md - MyBroth
 
-- **Expo Version**: Expo v57.0.0 (consulte a documentação em https://docs.expo.dev/versions/v57.0.0/).
+- **Expo Version**: Expo v58.0.0 (consulte a documentação em https://docs.expo.dev/versions/v58.0.0/).
 - **Arquitetura**: Estritamente Feature-Based (`src/features/` + `src/shared/`).
 - **Design System**: Apple Minimalist (Zero Emojis), consulte [docs/DESIGN.md](./docs/DESIGN.md).
 - **Git Branch**: Criar obrigatoriamente uma nova branch a partir da `main` (`feature/<spec-slug>`) para cada especificação.
