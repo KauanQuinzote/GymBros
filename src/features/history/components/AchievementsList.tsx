@@ -1,16 +1,20 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Text } from '../../../shared/components/ui';
-import { Award } from 'lucide-react-native';
 import { BroProfile } from '../../../shared/types';
-import { Dumbbell, Flame, Zap, ShieldCheck } from 'lucide-react-native';
+import { Dumbbell, Flame, Zap, ShieldCheck, CheckCircle2, Lock } from 'lucide-react-native';
+import { SectionHeader } from '../../../shared/components/SectionHeader';
+import { formatNumber } from '../../../shared/utils/numberFormat';
 
 interface AchievementsListProps {
   activeProfile: BroProfile | null;
 }
 
 export const AchievementsList: React.FC<AchievementsListProps> = ({ activeProfile }) => {
-  const achievements = [
+  const achievements: {
+    id: string; title: string; desc: string; IconComponent: typeof Dumbbell; iconColor: string; unlocked: boolean;
+    progress?: { value: number; target: number };
+  }[] = [
     {
       id: 'ach-1',
       title: 'Clube 100kg',
@@ -26,6 +30,7 @@ export const AchievementsList: React.FC<AchievementsListProps> = ({ activeProfil
       IconComponent: Flame,
       iconColor: '#FF9F0A',
       unlocked: Boolean(activeProfile && activeProfile.streak >= 3),
+      progress: { value: Math.min(activeProfile?.streak ?? 0, 3), target: 3 },
     },
     {
       id: 'ach-3',
@@ -34,6 +39,7 @@ export const AchievementsList: React.FC<AchievementsListProps> = ({ activeProfil
       IconComponent: Zap,
       iconColor: '#FFD60A',
       unlocked: Boolean(activeProfile && activeProfile.bro_points >= 200),
+      progress: { value: Math.min(activeProfile?.bro_points ?? 0, 200), target: 200 },
     },
     {
       id: 'ach-4',
@@ -45,33 +51,36 @@ export const AchievementsList: React.FC<AchievementsListProps> = ({ activeProfil
     },
   ];
 
+  const done = achievements.filter((a) => a.unlocked).length;
   return (
-    <View className="px-5 mt-5">
-      <View className="flex-row items-center gap-2 mb-3.5">
-        <Award className="text-amber-400" size={22} />
-        <Text className="text-slate-50 text-lg font-bold tracking-tight">Conquistas Ativas</Text>
-      </View>
-
-      <View className="gap-3">
-        {achievements.map((ach) => {
+    <View>
+      <SectionHeader title={`Conquistas · ${done} de ${achievements.length}`} />
+      <View className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
+        {achievements.map((ach, idx) => {
           const IconComp = ach.IconComponent;
           return (
-            <View
-              key={ach.id}
-              className={`flex-row items-center rounded-2xl p-3.5 border gap-3 ${
-                ach.unlocked ? 'bg-slate-900 border-slate-800' : 'bg-slate-950 border-slate-800 opacity-50'
-              }`}
-            >
-              <View style={{ backgroundColor: `${ach.iconColor}20` }} className="w-10 h-10 rounded-full justify-center items-center">
-                <IconComp color={ach.iconColor} size={20} />
+            <View key={ach.id} className={`flex-row items-center px-3.5 py-3 gap-3 ${idx < achievements.length - 1 ? 'border-b border-slate-800' : ''}`}>
+              <View className={`w-10 h-10 rounded-xl justify-center items-center ${ach.unlocked ? 'bg-emerald-400/10' : 'bg-slate-800'}`}>
+                {ach.unlocked ? <CheckCircle2 color="#34D399" size={20} /> : ach.progress ? <IconComp color={ach.iconColor} size={18} /> : <Lock color="#64748B" size={18} />}
               </View>
-              <View className="flex-1">
-                <Text className={`font-bold text-sm ${ach.unlocked ? 'text-slate-50' : 'text-slate-500'}`}>{ach.title}</Text>
-                <Text className="text-slate-400 text-xs mt-0.5">{ach.desc}</Text>
+              <View className="flex-1 min-w-0 gap-0.5">
+                <Text className={`text-[15px] font-semibold ${ach.unlocked ? 'text-slate-50' : 'text-slate-300'}`}>{ach.title}</Text>
+                <Text className="text-slate-400 text-[13px]">{ach.desc}</Text>
+                {!ach.unlocked && ach.progress ? (
+                  <View className="h-1 rounded-full bg-slate-800 overflow-hidden mt-1.5">
+                    <View className="h-full rounded-full bg-amber-400" style={{ width: `${Math.round((ach.progress.value / ach.progress.target) * 100)}%` }} />
+                  </View>
+                ) : null}
               </View>
-              <View className={`px-2 py-1 rounded-lg ${ach.unlocked ? 'bg-emerald-500/15' : 'bg-slate-800'}`}>
-                <Text className="text-emerald-400 text-[9px] font-bold">{ach.unlocked ? 'CONCLUÍDO' : 'BLOQUEADO'}</Text>
-              </View>
+              {ach.unlocked ? (
+                <Text className="text-emerald-400 text-[11px] font-semibold uppercase tracking-widest">Feito</Text>
+              ) : ach.progress ? (
+                <Text className="text-slate-300 text-base font-num tabular-nums">
+                  {formatNumber(ach.progress.value, 0)}<Text className="text-slate-500 text-base font-num">/{formatNumber(ach.progress.target, 0)}</Text>
+                </Text>
+              ) : (
+                <Text className="text-slate-500 text-[11px] font-semibold uppercase tracking-widest">Bloqueado</Text>
+              )}
             </View>
           );
         })}

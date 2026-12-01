@@ -132,7 +132,7 @@ describe('Séries avançadas na tela de treino (issue #9)', () => {
     await openSelectorAndPick('Tipo Aquecimento');
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByText('Concluir Série (+10 pts)'));
+    fireEvent.click(screen.getByText('Concluir série'));
 
     await waitFor(() => {
       expect(logSet).toHaveBeenCalledWith('Supino reto', 20, 10, { setType: 'warmup' });
@@ -150,7 +150,7 @@ describe('Séries avançadas na tela de treino (issue #9)', () => {
     expect(screen.getByLabelText('Carga do drop 1')).toHaveProperty('value', '15');
     fireEvent.change(screen.getByLabelText('Carga do drop 2'), { target: { value: '10' } });
     fireEvent.change(screen.getByLabelText('Repetições do drop 2'), { target: { value: '6' } });
-    fireEvent.click(screen.getByText('Concluir Série (+10 pts)'));
+    fireEvent.click(screen.getByText('Concluir série'));
 
     await waitFor(() => {
       expect(logSet).toHaveBeenCalledWith('Supino reto', 20, 10, {
@@ -169,7 +169,7 @@ describe('Séries avançadas na tela de treino (issue #9)', () => {
     await waitFor(() => expect(getLastExerciseLog).toHaveBeenCalled());
 
     await openSelectorAndPick('Tipo Drop-set');
-    fireEvent.click(screen.getByText('Concluir Série (+10 pts)'));
+    fireEvent.click(screen.getByText('Concluir série'));
 
     await waitFor(() => expect(alertSpy).toHaveBeenCalled());
     expect(logSet).not.toHaveBeenCalled();
@@ -183,7 +183,7 @@ describe('Séries avançadas na tela de treino (issue #9)', () => {
     await openSelectorAndPick('Tipo Bi-set');
     expect(screen.getByText('Bi-set com Crucifixo: alterne sem descanso')).toBeTruthy();
 
-    fireEvent.click(screen.getByText('Concluir Série (+10 pts)'));
+    fireEvent.click(screen.getByText('Concluir série'));
 
     await waitFor(() => {
       expect(logSet).toHaveBeenCalledWith('Supino reto', 20, 10, {
@@ -209,9 +209,9 @@ describe('Séries avançadas na tela de treino (issue #9)', () => {
     await waitFor(() => expect(getLastExerciseLog).toHaveBeenCalled());
 
     await openSelectorAndPick('Tipo Bi-set');
-    fireEvent.click(screen.getByText('2. Crucifixo').closest('[role="button"]') as Element);
+    fireEvent.click(screen.getByRole('button', { name: '2. Crucifixo' }));
     await screen.findByText('Padrão da Ficha: 12 reps');
-    fireEvent.click(screen.getByText('Concluir Série (+10 pts)'));
+    fireEvent.click(screen.getByText('Concluir série'));
 
     await waitFor(() => {
       expect(logSet).toHaveBeenCalledWith('Crucifixo', 20, 12, {
@@ -232,7 +232,7 @@ describe('Séries avançadas na tela de treino (issue #9)', () => {
     mockWorkout();
     render(<ActiveWorkoutScreen onFinish={jest.fn()} />);
 
-    expect(await screen.findByText('Série #1 de 4')).toBeTruthy();
+    expect(await screen.findByText('Série 1 de 4')).toBeTruthy();
   });
 });
 

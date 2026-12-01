@@ -6,7 +6,9 @@ import { useAuth } from '../context/AuthContext';
 import { BroProfile } from '../../../shared/types';
 import { PinLoginModal } from '../components/PinLoginModal';
 import { CreateProfileModal } from '../components/CreateProfileModal';
-import { Award, ChevronRight, UserPlus, RefreshCw, Users } from 'lucide-react-native';
+import { ChevronRight, UserPlus, RefreshCw, Users, Plus } from 'lucide-react-native';
+import { SectionHeader } from '../../../shared/components/SectionHeader';
+import { formatNumber } from '../../../shared/utils/numberFormat';
 
 export const ProfileSelectScreen: React.FC = () => {
   const { profiles, loginWithPin, registerProfile, isLoading, loadProfiles } = useAuth();
@@ -23,28 +25,20 @@ export const ProfileSelectScreen: React.FC = () => {
     <ScrollView
       contentContainerStyle={{
         flexGrow: 1,
-        justifyContent: 'center',
-        backgroundColor: '#0A0D14',
+        backgroundColor: '#020617',
         paddingHorizontal: 20,
-        paddingTop: 60,
+        paddingTop: 88,
         paddingBottom: 40,
       }}
       className="bg-slate-950 px-5 pt-20 pb-10"
-      style={{ backgroundColor: '#0A0D14', flex: 1 }}
+      style={{ backgroundColor: '#020617', flex: 1 }}
     >
-      <View className="items-center mb-10" style={{ alignItems: 'center', marginBottom: 40 }}>
-        <Text
-          className="text-4xl font-extrabold text-slate-50 tracking-tight"
-          style={{ fontSize: 36, fontWeight: '800', color: '#F8FAFC', letterSpacing: -0.5 }}
-        >
-          GymBros
+      <View className="gap-2 mb-8">
+        <Text className="text-slate-400 text-[11px] font-semibold uppercase tracking-widest">GymBros</Text>
+        <Text accessibilityRole="header" className="text-slate-50 text-[34px] leading-10 font-bold tracking-tight">
+          Quem vai treinar?
         </Text>
-        <Text
-          className="text-slate-400 text-base mt-2 text-center"
-          style={{ color: '#94A3B8', fontSize: 16, marginTop: 8, textAlign: 'center' }}
-        >
-          Selecione seu perfil para iniciar
-        </Text>
+        <Text className="text-slate-400 text-[15px]">Escolha seu perfil e entre com o PIN.</Text>
       </View>
 
       {isLoading ? (
@@ -131,65 +125,43 @@ export const ProfileSelectScreen: React.FC = () => {
           </View>
         </View>
       ) : (
-        <View className="space-y-4 gap-4" style={{ gap: 16 }}>
-          {profiles.map((profile) => (
-            <TouchableOpacity
-              key={profile.id}
-              className="flex-row items-center bg-slate-900 rounded-2xl p-5 border border-slate-800 gap-4"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: '#161B26',
-                borderRadius: 20,
-                padding: 20,
-                borderWidth: 1,
-                borderColor: '#262F42',
-                gap: 16,
-              }}
-              onPress={() => handleSelect(profile)}
-              activeOpacity={0.8}
-            >
-              <Avatar initials={profile.initials} color={profile.avatar_color} size={56} />
-
-              <View className="flex-1" style={{ flex: 1 }}>
-                <Text className="text-slate-50 text-lg font-bold tracking-tight" style={{ color: '#F8FAFC', fontSize: 18, fontWeight: '700' }}>
-                  {profile.name}
-                </Text>
-
-                <View className="flex-row items-center gap-1.5 mt-1" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                  <Award className="text-amber-400" size={14} />
-                  <Text className="text-amber-400 font-semibold text-xs" style={{ color: '#FFD60A', fontWeight: '600', fontSize: 12 }}>
-                    {profile.bro_points} Bro Points
+        <View className="gap-3 flex-1">
+          <SectionHeader title="Perfis" actionLabel="Recarregar" onAction={() => loadProfiles()} />
+          <View className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
+            {profiles.map((profile, idx) => (
+              <TouchableOpacity
+                key={profile.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Entrar como ${profile.name}`}
+                className={`flex-row items-center gap-3.5 px-4 py-3.5 min-h-[44px] ${idx < profiles.length - 1 ? 'border-b border-slate-800' : ''}`}
+                onPress={() => handleSelect(profile)}
+                activeOpacity={0.8}
+              >
+                <Avatar initials={profile.initials} color={profile.avatar_color} size={44} />
+                <View className="flex-1 min-w-0 gap-0.5">
+                  <Text className="text-slate-50 text-[17px] font-semibold" numberOfLines={1}>{profile.name}</Text>
+                  <Text className="text-slate-400 text-[13px]">
+                    <Text className="text-amber-400 text-[15px] font-num">{formatNumber(profile.bro_points, 0)}</Text> pts
+                    {profile.streak > 0 ? (
+                      <Text className="text-slate-400 text-[13px]">
+                        {' · '}<Text className="text-orange-400 text-[15px] font-num">{profile.streak}</Text> {profile.streak === 1 ? 'dia seguido' : 'dias seguidos'}
+                      </Text>
+                    ) : null}
                   </Text>
                 </View>
-              </View>
-
-              <ChevronRight className="text-slate-500" size={20} />
-            </TouchableOpacity>
-          ))}
+                <ChevronRight className="text-slate-600" size={18} />
+              </TouchableOpacity>
+            ))}
+          </View>
 
           <TouchableOpacity
-            className="flex-row items-center justify-center bg-slate-900 border border-dashed border-blue-500 rounded-2xl p-5 gap-3 mt-2"
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: '#161B26',
-              borderWidth: 1,
-              borderStyle: 'dashed',
-              borderColor: '#0A84FF',
-              borderRadius: 20,
-              padding: 20,
-              gap: 12,
-              marginTop: 8,
-            }}
+            accessibilityRole="button"
+            className="mt-auto flex-row items-center justify-center gap-2 min-h-[52px] rounded-2xl border border-slate-700"
             onPress={() => setCreateModalVisible(true)}
             activeOpacity={0.8}
           >
-            <UserPlus className="text-blue-500" size={20} />
-            <Text className="text-blue-500 font-bold text-base" style={{ color: '#0A84FF', fontWeight: '700', fontSize: 16 }}>
-              + Criar Perfil de Bro
-            </Text>
+            <Plus className="text-slate-50" size={18} />
+            <Text className="text-slate-50 text-[15px] font-semibold">Criar perfil de bro</Text>
           </TouchableOpacity>
         </View>
       )}

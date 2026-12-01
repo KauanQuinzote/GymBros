@@ -30,14 +30,14 @@ interface StepperFieldProps {
 const StepperField: React.FC<StepperFieldProps> = ({
   label, value, inputLabel, decLabel, incLabel, onChangeText, onDec, onInc,
 }) => (
-  <View>
-    <Text className="text-slate-400 text-xs font-semibold mb-2">{label}</Text>
-    <View className="flex-row items-center gap-2">
-      <TouchableOpacity accessibilityLabel={decLabel} className="bg-slate-800 hover:bg-slate-700 min-h-[44px] min-w-[44px] rounded-xl items-center justify-center transition-all duration-300" onPress={onDec}>
+  <View className="flex-1 min-w-0 gap-2">
+    <Text className="text-slate-400 text-[11px] font-semibold uppercase tracking-widest">{label}</Text>
+    <View className="flex-row items-center bg-slate-900 border border-slate-800 rounded-2xl h-14 px-1">
+      <TouchableOpacity accessibilityLabel={decLabel} className="bg-slate-800 hover:bg-slate-700 min-h-[44px] min-w-[44px] rounded-xl items-center justify-center" onPress={onDec}>
         <Minus className="text-slate-50" size={16} />
       </TouchableOpacity>
-      <TextInput accessibilityLabel={inputLabel} className="flex-1 min-w-0 bg-slate-900 text-white rounded-xl min-h-[44px] px-2 text-2xl font-num text-center border border-slate-800 tabular-nums" keyboardType="numeric" value={value} onChangeText={onChangeText} />
-      <TouchableOpacity accessibilityLabel={incLabel} className="bg-slate-800 hover:bg-slate-700 min-h-[44px] min-w-[44px] rounded-xl items-center justify-center transition-all duration-300" onPress={onInc}>
+      <TextInput accessibilityLabel={inputLabel} className="flex-1 min-w-0 text-slate-50 text-[28px] font-num text-center tabular-nums" keyboardType="numeric" value={value} onChangeText={onChangeText} />
+      <TouchableOpacity accessibilityLabel={incLabel} className="bg-slate-800 hover:bg-slate-700 min-h-[44px] min-w-[44px] rounded-xl items-center justify-center" onPress={onInc}>
         <Plus className="text-slate-50" size={16} />
       </TouchableOpacity>
     </View>
@@ -81,17 +81,21 @@ export const SetRegisterForm: React.FC<SetRegisterFormProps> = ({
 
   return (
     <View className="bg-slate-950 rounded-2xl p-4 border border-slate-800">
-      <Text className="text-slate-50 text-sm font-bold mb-4 tabular-nums">
-        Série #{currentSetsCount + 1} de {targetSets}
+      <Text className="text-slate-50 text-[15px] font-semibold mb-3.5 tabular-nums">
+        Série {currentSetsCount + 1} de {targetSets}
       </Text>
       <View className="gap-4 mb-4">
         {extraControls}
-        <StepperField label="Carga (kg)" value={weightKg} inputLabel="Carga em kg" decLabel="Diminuir carga" incLabel="Aumentar carga" onChangeText={onChangeWeight} onDec={() => adjustWeight(-2.5)} onInc={() => adjustWeight(2.5)} />
-        <StepperField label="Repetições" value={reps} inputLabel="Repetições" decLabel="Diminuir repetições" incLabel="Aumentar repetições" onChangeText={onChangeReps} onDec={() => adjustReps(-1)} onInc={() => adjustReps(1)} />
+        <View className="flex-row gap-3">
+          <StepperField label="Carga · kg" value={weightKg} inputLabel="Carga em kg" decLabel="Diminuir carga" incLabel="Aumentar carga" onChangeText={onChangeWeight} onDec={() => adjustWeight(-2.5)} onInc={() => adjustWeight(2.5)} />
+          <StepperField label="Reps" value={reps} inputLabel="Repetições" decLabel="Diminuir repetições" incLabel="Aumentar repetições" onChangeText={onChangeReps} onDec={() => adjustReps(-1)} onInc={() => adjustReps(1)} />
+        </View>
       </View>
-      <TouchableOpacity className="flex-row bg-blue-600 hover:bg-blue-500 min-h-[44px] rounded-2xl justify-center items-center gap-2 transition-all duration-300" onPress={handleLogSet} activeOpacity={0.8}>
-        <Plus className="text-white" size={18} />
-        <Text className="text-white font-bold text-sm">Concluir Série (+10 pts)</Text>
+      <TouchableOpacity accessibilityRole="button" className="flex-row bg-blue-600 hover:bg-blue-500 min-h-[52px] rounded-2xl justify-center items-center gap-2.5" onPress={handleLogSet} activeOpacity={0.8}>
+        <Text className="text-white font-semibold text-[15px]">Concluir série</Text>
+        <View className="bg-white/15 px-2 py-0.5 rounded-lg">
+          <Text className="text-white text-[15px] font-num">+10</Text>
+        </View>
       </TouchableOpacity>
     </View>
   );

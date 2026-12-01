@@ -21,66 +21,62 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
   const remaining = Math.max(0, routine.exercises.length - 3);
 
   return (
-    <View className="bg-slate-900 rounded-3xl p-4 md:p-6 border border-slate-800 hover:border-slate-700 transition-all duration-300">
-      <View className="flex-row items-center justify-between gap-2">
-        <View className="bg-blue-500/15 px-3 py-1 rounded-full shrink min-w-0">
-          <Text className="text-blue-400 text-xs font-semibold" numberOfLines={1}>{routine.target_muscle}</Text>
+    <View className="bg-slate-900 rounded-[20px] p-4 border border-slate-800 gap-3.5">
+      <View className="gap-1">
+        <Text className="text-slate-50 text-[19px] leading-6 font-bold tracking-tight" numberOfLines={1}>
+          {routine.title}
+        </Text>
+        <View className="flex-row flex-wrap items-center">
+          <Text className="text-slate-400 text-[13px]" numberOfLines={1}>{routine.target_muscle}</Text>
+          <Text className="text-slate-600 text-[13px]"> · </Text>
+          <Text className="text-slate-400 text-[13px]">{exerciseCount} exercícios · {totalSets} séries</Text>
         </View>
-
-        <TouchableOpacity
-          className="flex-row items-center gap-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl px-4 min-h-[44px] transition-all duration-300"
-          onPress={onManage}
-          accessibilityLabel="Gerenciar ficha"
-          activeOpacity={0.8}
-        >
-          <Settings2 className="text-slate-300" size={15} />
-          <Text className="text-slate-300 text-xs font-semibold">Gerenciar</Text>
-        </TouchableOpacity>
       </View>
 
-      <Text className="text-slate-50 text-xl font-bold tracking-tight mt-4" numberOfLines={1}>
-        {routine.title}
-      </Text>
-      <Text
-        className="text-slate-400 text-xs font-medium mt-1 mb-4 tabular-nums"
-        style={{ fontVariant: ['tabular-nums'] }}
-      >
-        {exerciseCount} exercícios · {totalSets} séries
-      </Text>
-
-      <View className="bg-slate-950 rounded-2xl p-4 gap-2 mb-4 border border-slate-800">
+      <View className="gap-2 py-3 border-t border-b border-slate-800">
         {preview.length === 0 ? (
-          <Text className="text-slate-500 text-xs">Nenhum exercício adicionado</Text>
+          <Text className="text-slate-500 text-[13px]">Nenhum exercício adicionado</Text>
         ) : (
           preview.map((ex, idx) => (
             <View key={ex.id || idx} className="flex-row items-center justify-between gap-2">
-              <Text className="text-slate-200 text-sm font-medium flex-1 min-w-0" numberOfLines={1}>
+              <Text className="text-slate-300 text-sm flex-1 min-w-0" numberOfLines={1}>
                 {ex.name}
               </Text>
-              <Text
-                className="text-slate-300 text-sm font-num tabular-nums"
-                style={{ fontVariant: ['tabular-nums'] }}
-              >
+              <Text className="text-slate-400 text-base font-num tabular-nums" style={{ fontVariant: ['tabular-nums'] }}>
                 {ex.defaultSets} × {ex.defaultReps}
               </Text>
             </View>
           ))
         )}
         {remaining > 0 && (
-          <Text className="text-blue-400 text-xs font-semibold mt-1">
+          <Text className="text-slate-500 text-[13px]">
             + {remaining} {remaining === 1 ? 'exercício' : 'exercícios'}
           </Text>
         )}
       </View>
 
-      <TouchableOpacity
-        className="bg-blue-600 hover:bg-blue-500 focus:ring-2 focus:ring-blue-400 rounded-2xl min-h-[44px] flex-row items-center justify-center gap-2 py-2 transition-all duration-300"
-        onPress={onStartWorkout}
-        activeOpacity={0.85}
-      >
-        <Play className="text-white" size={16} />
-        <Text className="text-white font-bold text-sm">Iniciar Treino</Text>
-      </TouchableOpacity>
+      <View className="flex-row items-center gap-3">
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Gerenciar ficha"
+          className="flex-row items-center gap-1.5 min-h-[44px] pr-2"
+          onPress={onManage}
+          activeOpacity={0.8}
+        >
+          <Settings2 className="text-slate-400" size={15} />
+          <Text className="text-slate-400 text-[13px] font-semibold">Gerenciar</Text>
+        </TouchableOpacity>
+        <View className="flex-1" />
+        <TouchableOpacity
+          accessibilityRole="button"
+          className="bg-blue-600 rounded-2xl min-h-[44px] flex-row items-center justify-center gap-2 px-4"
+          onPress={onStartWorkout}
+          activeOpacity={0.85}
+        >
+          <Play className="text-white" size={14} fill="currentColor" />
+          <Text className="text-white font-semibold text-[15px]">Iniciar treino</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };

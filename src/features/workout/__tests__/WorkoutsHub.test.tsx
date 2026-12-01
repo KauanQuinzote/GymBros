@@ -150,8 +150,8 @@ describe('Ticket 02: Workouts Hub UI (WorkoutsScreen)', () => {
 
     expect(screen.getByText('Treinos')).toBeTruthy();
     expect(screen.getByText('2 fichas · 13 séries')).toBeTruthy();
-    expect(screen.getByText('Nova Ficha')).toBeTruthy();
-    expect(screen.getByText('Treino Livre')).toBeTruthy();
+    expect(screen.getByText('Nova ficha')).toBeTruthy();
+    expect(screen.getByText('Treino livre')).toBeTruthy();
 
     expect(screen.getByText('Push A')).toBeTruthy();
     expect(screen.getByText('Peito e Ombro')).toBeTruthy();
@@ -204,7 +204,7 @@ describe('Ticket 02: Workouts Hub UI (WorkoutsScreen)', () => {
     const onStartWorkout = jest.fn();
     render(<WorkoutsScreen onStartWorkout={onStartWorkout} />);
 
-    fireEvent.click(screen.getByText('Treino Livre'));
+    fireEvent.click(screen.getByText('Treino livre'));
 
     await waitFor(() => {
       expect(mockStartWorkout).toHaveBeenCalledWith(
@@ -222,7 +222,7 @@ describe('Ticket 02: Workouts Hub UI (WorkoutsScreen)', () => {
     const onStartWorkout = jest.fn();
     render(<WorkoutsScreen onStartWorkout={onStartWorkout} />);
 
-    const startButtons = screen.getAllByText('Iniciar Treino');
+    const startButtons = screen.getAllByText('Iniciar treino');
     fireEvent.click(startButtons[0]);
 
     await waitFor(() => {
@@ -234,7 +234,7 @@ describe('Ticket 02: Workouts Hub UI (WorkoutsScreen)', () => {
   it('opens CreateRoutineModal and creates a new routine', async () => {
     render(<WorkoutsScreen />);
 
-    fireEvent.click(screen.getByText('Nova Ficha'));
+    fireEvent.click(screen.getByText('Nova ficha'));
 
     const titleInput = screen.getByPlaceholderText(/Push|Braço|Treino/i);
     const targetInput = screen.getByPlaceholderText(/Peito|Bíceps|Grupo/i);
@@ -441,8 +441,8 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
 
       expect(screen.getByText('0 fichas · 0 séries')).toBeTruthy();
 
-      fireEvent.click(screen.getByText('Nova Ficha'));
-      fireEvent.click(screen.getByText('Treino Livre'));
+      fireEvent.click(screen.getByText('Nova ficha'));
+      fireEvent.click(screen.getByText('Treino livre'));
 
       expect(onCreateRoutine).toHaveBeenCalledTimes(1);
       expect(onStartFreeWorkout).toHaveBeenCalledTimes(1);
@@ -459,8 +459,8 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
       );
 
       expect(screen.getByText('1 fichas · 1 séries')).toBeTruthy();
-      expect(() => fireEvent.click(screen.getByText('Nova Ficha'))).not.toThrow();
-      expect(() => fireEvent.click(screen.getByText('Treino Livre'))).not.toThrow();
+      expect(() => fireEvent.click(screen.getByText('Nova ficha'))).not.toThrow();
+      expect(() => fireEvent.click(screen.getByText('Treino livre'))).not.toThrow();
     });
   });
 
@@ -592,7 +592,7 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
       );
 
       fireEvent.click(screen.getByLabelText('Gerenciar ficha'));
-      fireEvent.click(screen.getByText('Iniciar Treino'));
+      fireEvent.click(screen.getByText('Iniciar treino'));
 
       expect(onManage).toHaveBeenCalledTimes(1);
       expect(onStartWorkout).toHaveBeenCalledTimes(1);
@@ -787,7 +787,7 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
 
       rerender(<WorkoutsScreen />);
 
-      fireEvent.click(screen.getByText('Nova Ficha'));
+      fireEvent.click(screen.getByText('Nova ficha'));
       expect(screen.getByText('Criar Ficha')).toBeTruthy();
 
       // 1) Both empty
@@ -814,7 +814,7 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
       expect(screen.queryByText('Criar Ficha')).toBeNull();
 
       // 5) Reopen, fill valid trimmed values, submit -> resets fields and closes
-      fireEvent.click(screen.getByText('Nova Ficha'));
+      fireEvent.click(screen.getByText('Nova ficha'));
       fireEvent.change(screen.getByPlaceholderText('Ex: Push A'), { target: { value: '  Pull B  ' } });
       fireEvent.change(screen.getByPlaceholderText('Ex: Peito e Ombro'), { target: { value: '  Costas  ' } });
       fireEvent.click(screen.getByText('Criar Ficha'));
@@ -825,7 +825,7 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
       });
 
       // Reopen to ensure inputs were reset to empty strings
-      fireEvent.click(screen.getByText('Nova Ficha'));
+      fireEvent.click(screen.getByText('Nova ficha'));
       expect((screen.getByPlaceholderText('Ex: Push A') as HTMLInputElement).value).toBe('');
       expect((screen.getByPlaceholderText('Ex: Peito e Ombro') as HTMLInputElement).value).toBe('');
     });
@@ -968,7 +968,7 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
 
       render(<WorkoutsScreen />);
 
-      fireEvent.click(screen.getByText('Treino Livre'));
+      fireEvent.click(screen.getByText('Treino livre'));
       await waitFor(() => {
         expect(mockStartWorkout).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -979,7 +979,7 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
         );
       });
 
-      fireEvent.click(screen.getAllByText('Iniciar Treino')[0]);
+      fireEvent.click(screen.getAllByText('Iniciar treino')[0]);
       await waitFor(() => {
         expect(mockStartWorkout).toHaveBeenCalledWith(sampleRoutines[0]);
       });

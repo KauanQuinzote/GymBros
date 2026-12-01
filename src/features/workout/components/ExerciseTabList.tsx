@@ -19,7 +19,7 @@ export const ExerciseTabList: React.FC<ExerciseTabListProps> = ({
   onSelectExercise,
 }) => {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-4 md:px-6 my-4">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-4 md:px-6 my-3">
       {exercises.map((ex, idx) => {
         const isCurrent = idx === activeExerciseIndex;
         const { completed, target, isDone } = computeExerciseProgress(
@@ -32,23 +32,20 @@ export const ExerciseTabList: React.FC<ExerciseTabListProps> = ({
           <TouchableOpacity
             key={ex.id || idx}
             accessibilityRole="button"
-            className={`min-h-[44px] flex-row items-center px-4 rounded-2xl mr-2 border gap-2 transition-all duration-300 ${
-              isCurrent ? 'bg-blue-600 border-blue-500' : 'bg-slate-900 hover:bg-slate-800 border-slate-800'
+            accessibilityLabel={`${idx + 1}. ${ex.name}`}
+            className={`min-h-[40px] flex-row items-center px-3 rounded-xl mr-2 border gap-1.5 transition-all duration-300 ${
+              isCurrent ? 'bg-blue-600 border-blue-600' : 'bg-slate-900 hover:bg-slate-800 border-slate-800'
             }`}
             onPress={() => onSelectExercise(idx)}
             activeOpacity={0.8}
           >
-            <Text className={`text-xs ${isCurrent ? 'text-white font-bold' : 'text-slate-300 font-semibold'}`}>
-              {idx + 1}. {ex.name}
+            <Text className={`text-[13px] font-semibold ${isCurrent ? 'text-white' : 'text-slate-400'}`}>
+              {ex.name}
             </Text>
 
-            <View
-              className={`flex-row items-center px-2 py-0.5 rounded-full gap-1 ${
-                isDone ? 'bg-emerald-500' : isCurrent ? 'bg-blue-500' : 'bg-slate-800'
-              }`}
-            >
-              {isDone && <Check className="text-white" size={11} />}
-              <Text className="text-white text-xs font-num tabular-nums">
+            <View className="flex-row items-center gap-1">
+              {isDone && <Check className={isCurrent ? 'text-white' : 'text-emerald-400'} size={12} />}
+              <Text className={`text-sm font-num tabular-nums ${isCurrent ? 'text-white/80' : isDone ? 'text-emerald-400' : 'text-slate-500'}`}>
                 {completed}/{target}
               </Text>
             </View>

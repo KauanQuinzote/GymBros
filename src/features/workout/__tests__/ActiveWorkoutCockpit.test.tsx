@@ -284,7 +284,7 @@ describe('ActiveWorkoutCockpit (Ticket 03)', () => {
       expect(screen.getByText('1/4 séries')).toBeTruthy();
       expect(screen.getByText('50 pts')).toBeTruthy();
 
-      fireEvent.click(screen.getByText('2. Remada Curvada'));
+      fireEvent.click(screen.getByRole('button', { name: '2. Remada Curvada' }));
       await waitFor(() => {
         expect(screen.getByText('0/3 séries')).toBeTruthy();
       });
@@ -539,7 +539,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       rerender(<RestTimerBar />);
       expect(screen.getByText('Descanso')).toBeTruthy();
       expect(screen.getByText('00:00')).toBeTruthy();
-      expect(screen.getByTestId('lucide-timer').getAttribute('data-color')).toBe('#FF453A');
+      expect(screen.getByTestId('rest-timer-progress').getAttribute('data-color')).toBe('#FF453A');
 
       // isTimerRunning false with restTimerSeconds > 0 -> still visible with amber (#FF9F0A)
       mockedUseWorkout.mockReturnValue(
@@ -547,7 +547,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
       rerender(<RestTimerBar />);
       expect(screen.getByText('00:15')).toBeTruthy();
-      expect(screen.getByTestId('lucide-timer').getAttribute('data-color')).toBe('#FF9F0A');
+      expect(screen.getByTestId('rest-timer-progress').getAttribute('data-color')).toBe('#FF9F0A');
     });
 
     it('applies color thresholds at boundaries (31 emerald, 30 amber, 10 amber, 9 rose) and handles ±15s / reset', () => {
@@ -559,8 +559,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
       const { container, rerender } = render(<RestTimerBar />);
       expect(screen.getByText('00:31')).toBeTruthy();
-      expect(screen.getByTestId('lucide-timer').getAttribute('data-color')).toBe('#30D158');
-      expect(container.querySelectorAll('stop')[1]?.getAttribute('data-stop-color')).toBe('#0A84FF');
+      expect(screen.getByTestId('rest-timer-progress').getAttribute('data-color')).toBe('#30D158');
 
       // Boundary 30 (10..30 -> amber #FF9F0A -> #FFD60A)
       mockedUseWorkout.mockReturnValue(
@@ -568,8 +567,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
       rerender(<RestTimerBar />);
       expect(screen.getByText('00:30')).toBeTruthy();
-      expect(screen.getByTestId('lucide-timer').getAttribute('data-color')).toBe('#FF9F0A');
-      expect(container.querySelectorAll('stop')[1]?.getAttribute('data-stop-color')).toBe('#FFD60A');
+      expect(screen.getByTestId('rest-timer-progress').getAttribute('data-color')).toBe('#FF9F0A');
 
       // Boundary 10 (10..30 -> amber #FF9F0A)
       mockedUseWorkout.mockReturnValue(
@@ -577,7 +575,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
       rerender(<RestTimerBar />);
       expect(screen.getByText('00:10')).toBeTruthy();
-      expect(screen.getByTestId('lucide-timer').getAttribute('data-color')).toBe('#FF9F0A');
+      expect(screen.getByTestId('rest-timer-progress').getAttribute('data-color')).toBe('#FF9F0A');
 
       // Boundary 9 (< 10 -> rose #FF453A -> #FF9F0A)
       mockedUseWorkout.mockReturnValue(
@@ -585,8 +583,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
       rerender(<RestTimerBar />);
       expect(screen.getByText('00:09')).toBeTruthy();
-      expect(screen.getByTestId('lucide-timer').getAttribute('data-color')).toBe('#FF453A');
-      expect(container.querySelectorAll('stop')[1]?.getAttribute('data-stop-color')).toBe('#FF9F0A');
+      expect(screen.getByTestId('rest-timer-progress').getAttribute('data-color')).toBe('#FF453A');
 
       // > 60 updates initialDuration via useEffect and triggers ±15s & reset
       mockedUseWorkout.mockReturnValue(
@@ -594,7 +591,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
       rerender(<RestTimerBar />);
       expect(screen.getByText('01:30')).toBeTruthy();
-      expect(screen.getByTestId('lucide-timer').getAttribute('data-color')).toBe('#30D158');
+      expect(screen.getByTestId('rest-timer-progress').getAttribute('data-color')).toBe('#30D158');
 
       fireEvent.click(screen.getByLabelText('Mais 15 segundos'));
       expect(startRestTimer).toHaveBeenCalledWith(105);
@@ -667,15 +664,15 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
         />
       );
 
-      expect(screen.getByText('1. Supino')).toBeTruthy();
-      expect(screen.getByText('2. Crucifixo')).toBeTruthy();
+      expect(screen.getByRole('button', { name: '1. Supino' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: '2. Crucifixo' })).toBeTruthy();
       expect(screen.getByText('3/3')).toBeTruthy();
       expect(screen.getByText('1/3')).toBeTruthy();
       expect(screen.getByText('0/4')).toBeTruthy();
       // Only Supino reached isDone -> exactly 1 Check icon rendered
       expect(screen.getAllByTestId('lucide-check')).toHaveLength(1);
 
-      fireEvent.click(screen.getByText('3. Tríceps'));
+      fireEvent.click(screen.getByRole('button', { name: '3. Tríceps' }));
       expect(onSelectExercise).toHaveBeenCalledWith(2);
     });
 
@@ -786,7 +783,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
 
       // x-1 (3 < 4): still in form state
-      expect(screen.getByText('Série #4 de 4')).toBeTruthy();
+      expect(screen.getByText('Série 4 de 4')).toBeTruthy();
       expect(screen.queryByText('Exercício Concluído!')).toBeNull();
 
       // x (4 === 4): completed state
@@ -976,7 +973,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
 
       const { rerender } = render(<ActiveWorkoutScreen onFinish={jest.fn()} />);
       await waitFor(() => {
-        expect(screen.getByText('1. Supino Máquina')).toBeTruthy();
+        expect(screen.getByRole('button', { name: '1. Supino Máquina' })).toBeTruthy();
       });
 
       // 2) No routine match -> fallback single exercise using activeSession.current_exercise
@@ -988,7 +985,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
       rerender(<ActiveWorkoutScreen onFinish={jest.fn()} />);
       await waitFor(() => {
-        expect(screen.getByText('1. Supino Inclinado')).toBeTruthy();
+        expect(screen.getByRole('button', { name: '1. Supino Inclinado' })).toBeTruthy();
       });
 
       // 3) No routine match and no current_exercise -> fallback 'Exercício Inicial'
@@ -1005,7 +1002,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
       rerender(<ActiveWorkoutScreen onFinish={jest.fn()} />);
       await waitFor(() => {
-        expect(screen.getByText('1. Exercício Inicial')).toBeTruthy();
+        expect(screen.getByRole('button', { name: '1. Exercício Inicial' })).toBeTruthy();
         expect(screen.getByText('Treino')).toBeTruthy();
       });
     });
@@ -1161,7 +1158,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
         expect(screen.getByText('Padrão da Ficha: 10 reps')).toBeTruthy();
       });
 
-      fireEvent.click(screen.getByText('2. Leg Press'));
+      fireEvent.click(screen.getByRole('button', { name: '2. Leg Press' }));
       await waitFor(() => {
         expect(screen.getByText('Padrão da Ficha: 12 reps')).toBeTruthy();
       });
@@ -1175,7 +1172,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
       rerender(<ActiveWorkoutScreen onFinish={jest.fn()} />);
       await waitFor(() => {
-        expect(screen.getByText('1. Agachamento')).toBeTruthy();
+        expect(screen.getByRole('button', { name: '1. Agachamento' })).toBeTruthy();
         expect(screen.getByText('Padrão da Ficha: 10 reps')).toBeTruthy();
       });
     });

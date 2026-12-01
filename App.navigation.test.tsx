@@ -125,6 +125,7 @@ jest.mock('lucide-react-native', () => {
     Award: Icon,
     Flame: Icon,
     TrendingUp: Icon,
+    Plus: Icon,
     ChevronRight: Icon,
     UserPlus: Icon,
     RefreshCw: Icon,
@@ -136,7 +137,11 @@ jest.mock('lucide-react-native', () => {
 
 const enterPin = (digits: string[]) => {
   fireEvent.click(screen.getByText('Ana Silva'));
-  digits.forEach((digit) => fireEvent.click(screen.getByText(digit)));
+  // O teclado do PIN é o último elemento com cada dígito (a lista de perfis também mostra números).
+  digits.forEach((digit) => {
+    const matches = screen.getAllByText(digit);
+    fireEvent.click(matches[matches.length - 1]);
+  });
 };
 
 describe('App - navegação depois do PIN', () => {

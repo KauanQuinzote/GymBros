@@ -116,7 +116,7 @@ describe('ActiveWorkoutScreen - registro de série', () => {
     fireEvent.change(screen.getByDisplayValue('10'), {
       target: { value: '8' },
     });
-    fireEvent.click(screen.getByText('Concluir Série (+10 pts)'));
+    fireEvent.click(screen.getByText('Concluir série'));
 
     await waitFor(() => {
       expect(logSet).toHaveBeenCalledWith('Supino reto', 82.5, 8);
