@@ -92,6 +92,13 @@ jest.mock('./src/features/dashboard', () => {
         React.createElement('button', { onClick: onNavigateToHistory }, 'Atalho: Histórico'),
         React.createElement('button', { onClick: onNavigateToChilling }, 'Atalho: Chilling')
       ),
+    DashboardScreen: ({ onNavigateToWorkout }: { onNavigateToWorkout?: () => void }) =>
+      React.createElement(
+        'div',
+        null,
+        React.createElement('h1', null, 'Tela de evolução'),
+        React.createElement('button', { onClick: onNavigateToWorkout }, 'Atalho Evolução: Treinos')
+      ),
   };
 });
 
@@ -117,6 +124,7 @@ jest.mock('lucide-react-native', () => {
     Calendar: Icon,
     Award: Icon,
     Flame: Icon,
+    TrendingUp: Icon,
     ChevronRight: Icon,
     UserPlus: Icon,
     RefreshCw: Icon,
@@ -155,6 +163,11 @@ describe('App - navegação depois do PIN', () => {
 
     fireEvent.click(screen.getByText('Home'));
     fireEvent.click(screen.getByText('Treinos'));
+    expect(await screen.findByText('Tela de treinos')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Evolução'));
+    expect(await screen.findByText('Tela de evolução')).toBeTruthy();
+    fireEvent.click(screen.getByText('Atalho Evolução: Treinos'));
     expect(await screen.findByText('Tela de treinos')).toBeTruthy();
 
     fireEvent.click(screen.getByText('Home'));

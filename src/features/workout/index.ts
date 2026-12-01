@@ -10,6 +10,8 @@ export * from './domain/setTypes';
 export * from './domain/bisetFlow';
 export * from './services/cardioService';
 export * from './services/workoutCalculator';
+export * from './domain/analytics';
+export * from './services/workoutAnalyticsRepository';
 
 // Hooks
 export * from './hooks/useActiveWorkoutSession';

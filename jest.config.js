@@ -12,6 +12,7 @@ module.exports = {
     '^react-native$': 'react-native-web',
     '^expo-notifications(.*)$': '<rootDir>/__mocks__/expo-notifications.js',
     '^lucide-react-native$': '<rootDir>/__mocks__/lucide-react-native.js',
+    '^react-native-svg$': '<rootDir>/__mocks__/react-native-svg.js',
   },
   transform: {
     '^.+\\.[jt]sx?$': ['ts-jest', { tsconfig: { jsx: 'react-jsx' } }],

@@ -6,17 +6,17 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth, ProfileSelectScreen } from './src/features/auth';
 import { WorkoutProvider, useWorkout, ActiveWorkoutScreen, WorkoutsScreen } from './src/features/workout';
 import { CommunityProvider } from './src/features/communities';
-import { HomeScreen } from './src/features/dashboard';
+import { HomeScreen, DashboardScreen } from './src/features/dashboard';
 import { HistoryScreen } from './src/features/history';
 import { ChillingProvider, ChillingScreen, NudgeModal } from './src/features/chilling';
-import { Home, Dumbbell, Award, Flame } from 'lucide-react-native';
+import { Home, Dumbbell, Award, Flame, TrendingUp } from 'lucide-react-native';
 import { NotificationPermissionGate } from './src/shared/components/NotificationPermissionGate';
 import {
   NotificationService,
   resolveNotificationRoute,
 } from './src/shared/services/notifications';
 
-type TabType = 'home' | 'workout' | 'chilling' | 'history';
+type TabType = 'home' | 'workout' | 'evolution' | 'chilling' | 'history';
 
 const MainNavigation: React.FC = () => {
   const { activeProfile } = useAuth();
@@ -61,15 +61,16 @@ const MainNavigation: React.FC = () => {
         {activeTab === 'workout' && (
           <WorkoutsScreen onStartWorkout={() => setActiveTab('workout')} />
         )}
+        {activeTab === 'evolution' && <DashboardScreen onNavigateToWorkout={() => setActiveTab('workout')} />}
         {activeTab === 'chilling' && <ChillingScreen />}
         {activeTab === 'history' && <HistoryScreen />}
       </View>
 
-      {/* Bottom Navigation Bar (4 Tabs) */}
-      <View className="bg-slate-900 border-t border-slate-800 py-2 px-4">
+      {/* Bottom Navigation Bar (5 Tabs) */}
+      <View className="bg-slate-900 border-t border-slate-800 py-2 px-2">
         <View className="w-full max-w-5xl mx-auto flex-row justify-around">
           <TouchableOpacity
-            className={`items-center justify-center min-h-[44px] min-w-[44px] py-2 px-4 rounded-xl transition-all duration-300 ${activeTab === 'home' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
+            className={`flex-1 items-center justify-center min-h-[44px] min-w-[44px] py-2 px-1 rounded-xl transition-all duration-300 ${activeTab === 'home' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
             onPress={() => setActiveTab('home')}
             activeOpacity={0.7}
           >
@@ -80,7 +81,7 @@ const MainNavigation: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
-            className={`items-center justify-center min-h-[44px] min-w-[44px] py-2 px-4 rounded-xl transition-all duration-300 ${activeTab === 'workout' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
+            className={`flex-1 items-center justify-center min-h-[44px] min-w-[44px] py-2 px-1 rounded-xl transition-all duration-300 ${activeTab === 'workout' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
             onPress={() => setActiveTab('workout')}
             activeOpacity={0.7}
           >
@@ -93,7 +94,19 @@ const MainNavigation: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
-            className={`items-center justify-center min-h-[44px] min-w-[44px] py-2 px-4 rounded-xl transition-all duration-300 ${activeTab === 'chilling' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
+            accessibilityRole="button"
+            className={`flex-1 items-center justify-center min-h-[44px] min-w-[44px] py-2 px-1 rounded-xl transition-all duration-300 ${activeTab === 'evolution' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
+            onPress={() => setActiveTab('evolution')}
+            activeOpacity={0.7}
+          >
+            <TrendingUp color={activeTab === 'evolution' ? '#0A84FF' : '#64748B'} size={18} />
+            <Text className={`text-[10px] font-semibold mt-1 ${activeTab === 'evolution' ? 'text-blue-500 font-bold' : 'text-slate-400'}`}>
+              Evolução
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className={`flex-1 items-center justify-center min-h-[44px] min-w-[44px] py-2 px-1 rounded-xl transition-all duration-300 ${activeTab === 'chilling' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
             onPress={() => setActiveTab('chilling')}
             activeOpacity={0.7}
           >
@@ -104,7 +117,7 @@ const MainNavigation: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
-            className={`items-center justify-center min-h-[44px] min-w-[44px] py-2 px-4 rounded-xl transition-all duration-300 ${activeTab === 'history' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
+            className={`flex-1 items-center justify-center min-h-[44px] min-w-[44px] py-2 px-1 rounded-xl transition-all duration-300 ${activeTab === 'history' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
             onPress={() => setActiveTab('history')}
             activeOpacity={0.7}
           >
