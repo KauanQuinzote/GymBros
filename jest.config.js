@@ -1,3 +1,8 @@
+// Fuso fixo para a suite inteira (issue #41): testes de data local precisam dar o mesmo
+// resultado em qualquer maquina e na CI (UTC). Precisa ser definido aqui, antes de o Jest
+// criar os workers; alterar process.env.TZ dentro de um arquivo de teste nao tem efeito.
+process.env.TZ = 'America/Sao_Paulo';
+
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'jsdom',
