@@ -5,9 +5,27 @@ import { Users } from 'lucide-react-native';
 import { useCommunity } from '../context/CommunityContext';
 import { CommunitySelectorModal } from './CommunitySelectorModal';
 
-export const CommunityHeaderButton: React.FC = () => {
+/** `variant="icon"`: botão quadrado de 44px para cabeçalhos (design v2). */
+export const CommunityHeaderButton: React.FC<{ variant?: 'pill' | 'icon' }> = ({ variant = 'pill' }) => {
   const { activeCommunity } = useCommunity();
   const [open, setOpen] = useState(false);
+
+  if (variant === 'icon') {
+    return (
+      <>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={`Comunidade: ${activeCommunity?.name ?? 'nenhuma'}`}
+          className="w-11 h-11 rounded-2xl bg-slate-900 border border-slate-800 items-center justify-center"
+          onPress={() => setOpen(true)}
+          activeOpacity={0.7}
+        >
+          <Users className="text-slate-300" size={20} />
+        </TouchableOpacity>
+        <CommunitySelectorModal visible={open} onClose={() => setOpen(false)} />
+      </>
+    );
+  }
 
   return (
     <View className="flex-row px-5 pt-3 pb-1">

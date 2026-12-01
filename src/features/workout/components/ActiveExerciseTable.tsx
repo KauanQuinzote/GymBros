@@ -1,7 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Text } from '../../../shared/components/ui';
-import { Dumbbell } from 'lucide-react-native';
 import { ExerciseDefinition, WorkoutSetLog } from '../../../shared/types';
 import { computeExerciseProgress } from '../utils/workoutFormatters';
 import { SetRowItem } from './SetRowItem';
@@ -34,8 +33,7 @@ export const ActiveExerciseTable: React.FC<ActiveExerciseTableProps> = ({
     <View className="mb-4 lg:mb-0">
       <View className="flex-row items-center justify-between gap-2">
         <View className="flex-row items-center gap-2 flex-1 min-w-0">
-          <Dumbbell className="text-blue-500" size={20} />
-          <Text className="text-slate-50 text-lg font-bold flex-1 min-w-0" numberOfLines={1}>
+          <Text className="text-slate-50 text-[22px] leading-7 font-bold tracking-tight flex-1 min-w-0" numberOfLines={1}>
             {currentExercise.name}
           </Text>
         </View>
@@ -44,9 +42,9 @@ export const ActiveExerciseTable: React.FC<ActiveExerciseTableProps> = ({
         </Text>
       </View>
 
-      <View className="h-2 rounded-full bg-slate-800 overflow-hidden my-2">
+      <View className="h-1.5 rounded-full bg-slate-800 overflow-hidden my-2.5">
         <View
-          className={`h-2 rounded-full ${isDone ? 'bg-emerald-500' : 'bg-blue-500'}`}
+          className={`h-1.5 rounded-full ${isDone ? 'bg-emerald-500' : 'bg-blue-500'}`}
           style={{ width: `${Math.round(ratio * 100)}%` }}
         />
       </View>

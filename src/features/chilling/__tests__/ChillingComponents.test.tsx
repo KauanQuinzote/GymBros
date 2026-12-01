@@ -96,7 +96,7 @@ describe('Chilling Components Unit Tests', () => {
         />
       );
 
-      expect(screen.getAllByText('Todos os Bros').length).toBeGreaterThan(0);
+      expect(screen.getAllByLabelText('Todos os Bros').length).toBeGreaterThan(0);
       expect(screen.getByText('Lucas')).toBeTruthy();
     });
 

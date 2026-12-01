@@ -2,7 +2,7 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from '../../../shared/components/ui';
 import { Dumbbell } from 'lucide-react-native';
-import { HeaderBar } from '../../../shared/components/HeaderBar';
+import { ScreenTitle } from '../../../shared/components/ScreenTitle';
 import { useWorkoutsHub } from '../hooks/useWorkoutsHub';
 import { ActiveSessionResumeBanner } from '../components/ActiveSessionResumeBanner';
 import { WorkoutsHero } from '../components/WorkoutsHero';
@@ -27,7 +27,7 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({ onStartWorkout }
 
   return (
     <View className="flex-1 bg-slate-950">
-      <HeaderBar />
+      <ScreenTitle label="Suas fichas" title="Treinos" />
       <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
         <View className="w-full max-w-5xl mx-auto">
           {partnerSession ? (
@@ -47,7 +47,7 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({ onStartWorkout }
             onStartFreeWorkout={hub.handleStartFreeWorkout}
           />
 
-          <View className="px-4 md:px-6 flex-col md:flex-row md:flex-wrap gap-4">
+          <View className="px-4 md:px-6 pt-2.5 flex-col md:flex-row md:flex-wrap gap-3">
             {hub.routines.length === 0 ? (
               <View className="w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 items-center gap-2">
                 <Dumbbell className="text-slate-500" size={28} />

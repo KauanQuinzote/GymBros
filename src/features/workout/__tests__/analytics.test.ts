@@ -8,6 +8,8 @@ import {
   periodRange,
   progressionStatus,
   rankExercises,
+  currentWeekDays,
+  weekSummary,
   summarizePeriod,
   weeklyMuscleSets,
 } from '../domain/analytics';
@@ -207,5 +209,34 @@ describe('rankExercises', () => {
     ];
 
     expect(rankExercises(data)).toEqual(['Supino', 'Agachamento', 'Remada']);
+  });
+});
+
+describe('currentWeekDays', () => {
+  it('marks trained days, today and the rest of the week (Monday first)', () => {
+    // NOW = terça 01/12; segunda 30/11 treinou; hoje ainda não.
+    const days = currentWeekDays([session(1, [])], NOW);
+    expect(days.map((d) => d.state)).toEqual(['done', 'today', 'future', 'future', 'future', 'future', 'future']);
+    expect(days.map((d) => d.label).join('')).toBe('STQQSSD');
+  });
+
+  it('shows today as done once there is a workout today', () => {
+    expect(currentWeekDays([session(0, [])], NOW)[1].state).toBe('done');
+  });
+});
+
+describe('weekSummary', () => {
+  it('compares the last 7 days with the previous 7 (workouts, volume and minutes)', () => {
+    const data = [
+      session(1, [log('Supino', 100, 10)]),
+      session(3, [log('Supino', 100, 5)]),
+      session(9, [log('Supino', 80, 10)]),
+      session(20, [log('Supino', 80, 10)]),
+    ];
+
+    expect(weekSummary(data, NOW)).toEqual({
+      current: { workouts: 2, tonnageKg: 1500, minutes: 120 },
+      previous: { workouts: 1, tonnageKg: 800, minutes: 60 },
+    });
   });
 });

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Text } from '../../../shared/components/ui';
-import { HeaderBar } from '../../../shared/components/HeaderBar';
+import { ScreenTitle } from '../../../shared/components/ScreenTitle';
 import { SectionHeader } from '../../../shared/components/SectionHeader';
 import { useEvolutionDashboard } from '../hooks/useEvolutionDashboard';
 import { PeriodFilter } from '../components/evolution/PeriodFilter';
@@ -22,13 +22,10 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ onNavigateToWo
 
   return (
     <View className="flex-1 bg-slate-950">
-      <HeaderBar />
+      <ScreenTitle label="Seu progresso" title="Evolução" />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <View className="w-full max-w-3xl mx-auto px-4 md:px-6 pt-5 gap-5">
-          <View className="gap-3">
-            <Text accessibilityRole="header" className="text-slate-50 text-3xl font-bold tracking-tight">Evolução</Text>
-            <PeriodFilter value={d.period} onChange={d.setPeriod} />
-          </View>
+        <View className="w-full max-w-3xl mx-auto px-4 md:px-6 pt-1 gap-5">
+          <PeriodFilter value={d.period} onChange={d.setPeriod} />
 
           {d.isLoading && <ActivityIndicator color="#3B82F6" />}
 

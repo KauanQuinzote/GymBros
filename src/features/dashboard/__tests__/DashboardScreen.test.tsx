@@ -18,7 +18,6 @@ jest.mock('expo-haptics', () => ({
 jest.mock('../../workout/services/restTimerFeedback', () => ({
   RestTimerFeedbackService: { playCompletionFeedback: jest.fn() },
 }));
-jest.mock('../../../shared/components/HeaderBar', () => ({ HeaderBar: () => null }));
 jest.mock('../../auth', () => ({
   useAuth: () => ({ activeProfile: { id: 'u-1', name: 'Diogo' } }),
 }));

@@ -75,7 +75,6 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
       />
       <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
         <View className="w-full max-w-5xl mx-auto">
-          <RestTimerBar />
           <ExerciseTabList exercises={exercises} activeExerciseIndex={safeIndex} currentSetLogs={currentSetLogs} onSelectExercise={setSelectedIndex} />
           <View className="bg-slate-900 mx-4 md:mx-6 rounded-3xl p-4 md:p-6 border border-slate-800 flex-col lg:flex-row gap-4 lg:gap-6">
             <View className="lg:flex-1 min-w-0">
@@ -88,6 +87,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
           <CardioSessionSection cardioLogs={cardioLogs ?? []} onLogCardio={logCardio} />
         </View>
       </ScrollView>
+      <RestTimerBar />
       <WorkoutFinishModal visible={finishModalVisible} earnedPoints={earnedPoints} cardioSummaryText={finishCardioText} onConfirm={() => { setFinishModalVisible(false); onFinish(); }} />
     </View>
   );

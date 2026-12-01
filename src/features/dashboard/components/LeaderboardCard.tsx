@@ -1,68 +1,47 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Text } from '../../../shared/components/ui';
-import { Trophy, Award } from 'lucide-react-native';
+import { Avatar } from '../../../shared/components/Avatar';
+import { SectionHeader } from '../../../shared/components/SectionHeader';
 import { BroProfile } from '../../../shared/types';
+import { formatNumber } from '../../../shared/utils/numberFormat';
 
 interface LeaderboardCardProps {
   profiles: BroProfile[];
   activeProfile: BroProfile;
+  onlineIds?: string[];
+  onSeeCommunity?: () => void;
 }
 
-export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ profiles = [], activeProfile }) => {
-  const sortedProfiles = Array.isArray(profiles) ? [...profiles].sort((a, b) => b.bro_points - a.bro_points) : [activeProfile];
-  const top3 = sortedProfiles.slice(0, 3);
-  const rest = sortedProfiles.slice(3);
-
-  const getPodiumColor = (index: number) => {
-    if (index === 0) return '#FFD60A';
-    if (index === 1) return '#C0C0C0';
-    return '#CD7F32';
-  };
+/** Placar em lista (design v2): posição, avatar, nome e pontos; a sua linha fica destacada. */
+export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ profiles = [], activeProfile, onlineIds = [], onSeeCommunity }) => {
+  const sorted = Array.isArray(profiles) && profiles.length ? [...profiles].sort((a, b) => b.bro_points - a.bro_points) : [activeProfile];
 
   return (
-    <View className="bg-slate-900 rounded-3xl p-5 mx-5 my-2.5 border border-slate-800">
-      <View className="flex-row items-center gap-2 mb-4">
-        <Award className="text-amber-400" size={22} />
-        <Text className="text-slate-50 text-lg font-bold tracking-tight">Placar Bro Points</Text>
-      </View>
-
-      <View className="flex-row justify-around items-end mb-5 pt-2 border-b border-slate-800 pb-5">
-        {top3.map((profile, idx) => {
-          const medalColor = getPodiumColor(idx);
-          const isMe = profile.id === activeProfile?.id;
+    <View>
+      <SectionHeader title="Placar Bro Points" actionLabel={onSeeCommunity ? 'Comunidade' : undefined} onAction={onSeeCommunity} />
+      <View className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
+        {sorted.map((p, idx) => {
+          const isMe = p.id === activeProfile?.id;
           return (
-            <View key={profile.id} className="items-center">
-              <View className="items-center mb-1">
-                <Trophy color={medalColor} size={16} />
-                <Text style={{ color: medalColor }} className="text-[10px] font-extrabold">{idx + 1}º LUGAR</Text>
-              </View>
-              <View style={{ backgroundColor: profile.avatar_color || '#0A84FF' }} className={`w-12 h-12 rounded-full justify-center items-center ${isMe ? 'border-2 border-blue-500' : ''}`}>
-                <Text className="text-white text-base font-bold">{profile.initials}</Text>
-              </View>
-              <Text className="text-slate-50 font-bold text-xs mt-1.5">{profile.name.split(' ')[0]}</Text>
-              <Text className="text-amber-400 font-extrabold text-xs">{profile.bro_points} pts</Text>
+            <View
+              key={p.id}
+              className={`flex-row items-center gap-3 px-4 py-2.5 ${idx < sorted.length - 1 ? 'border-b border-slate-800' : ''} ${isMe ? 'bg-blue-600/10' : ''}`}
+            >
+              <Text className={`w-5 text-lg font-num ${idx === 0 ? 'text-amber-400' : 'text-slate-500'}`}>{idx + 1}</Text>
+              <Avatar initials={p.initials} color={p.avatar_color} size={36} online={isMe || onlineIds.includes(p.id)} />
+              <Text className="flex-1 text-slate-50 text-[15px] font-semibold" numberOfLines={1}>
+                {p.name}
+                {isMe ? <Text className="text-blue-400 text-xs font-semibold">  você</Text> : null}
+              </Text>
+              <Text className="text-slate-50 text-lg font-num tabular-nums">
+                {formatNumber(p.bro_points, 0)}
+                <Text className="text-slate-400 text-xs font-medium"> pts</Text>
+              </Text>
             </View>
           );
         })}
       </View>
-
-      {rest.length > 0 && (
-        <View className="gap-2">
-          {rest.map((p, idx) => (
-            <View key={p.id} className="flex-row items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <View className="flex-row items-center gap-2.5">
-                <Text className="text-slate-400 font-bold text-xs w-5">#{idx + 4}</Text>
-                <View style={{ backgroundColor: p.avatar_color || '#0A84FF' }} className="w-8 h-8 rounded-full justify-center items-center">
-                  <Text className="text-white text-xs font-bold">{p.initials}</Text>
-                </View>
-                <Text className="text-slate-200 text-xs font-bold">{p.name}</Text>
-              </View>
-              <Text className="text-amber-400 font-extrabold text-xs">{p.bro_points} pts</Text>
-            </View>
-          ))}
-        </View>
-      )}
     </View>
   );
 };

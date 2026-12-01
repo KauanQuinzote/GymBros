@@ -214,3 +214,45 @@ export function rankExercises(data: SessionWithLogs[]): string[] {
   );
   return Array.from(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR')).map(([n]) => n);
 }
+
+export type WeekDayState = 'done' | 'today' | 'missed' | 'future';
+
+/** Semana atual (segunda a domingo) para o bloco de sequência: treinou, hoje, perdeu ou ainda vem. */
+export function currentWeekDays(data: SessionWithLogs[], now: Date): { label: string; state: WeekDayState }[] {
+  const LABELS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+  const monday = startOfWeek(now);
+  const trained = new Set(
+    data.filter(isCompleted).map((d) => {
+      const t = new Date(d.session.started_at);
+      return new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+    })
+  );
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  return LABELS.map((label, i) => {
+    const day = new Date(monday);
+    day.setDate(monday.getDate() + i);
+    const t = day.getTime();
+    if (trained.has(t)) return { label, state: 'done' as const };
+    if (t === today) return { label, state: 'today' as const };
+    return { label, state: t < today ? ('missed' as const) : ('future' as const) };
+  });
+}
+
+const sessionMinutes = (d: SessionWithLogs) =>
+  d.session.ended_at
+    ? Math.max(0, Math.round((new Date(d.session.ended_at).getTime() - sessionTime(d)) / 60000))
+    : 0;
+
+/** Resumo dos últimos 7 dias contra os 7 anteriores: treinos, volume efetivo e minutos treinados. */
+export function weekSummary(data: SessionWithLogs[], now: Date) {
+  const start = new Date(now.getTime() - 7 * DAY_MS);
+  const previousStart = new Date(now.getTime() - 14 * DAY_MS);
+  const totals = (from: Date, to: Date) => {
+    const sessions = inRange(data, from, to);
+    return {
+      ...summarizePeriod(data, from, to),
+      minutes: sessions.reduce((sum, d) => sum + sessionMinutes(d), 0),
+    };
+  };
+  return { current: totals(start, now), previous: totals(previousStart, new Date(start.getTime() - 1)) };
+}

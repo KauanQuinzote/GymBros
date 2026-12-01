@@ -2,7 +2,7 @@ import React from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { SectionHeader } from '../../../shared/components/SectionHeader';
 import { Text } from '../../../shared/components/ui';
-import { Dumbbell, Play } from 'lucide-react-native';
+import { Play } from 'lucide-react-native';
 import { WorkoutRoutine } from '../../../shared/types';
 import { getRoutineSummary } from '../../workout';
 
@@ -17,37 +17,32 @@ export const QuickRoutinesList: React.FC<QuickRoutinesListProps> = ({
   onSeeAll,
   onStartRoutine,
 }) => {
+  if (routines.length === 0) return null;
   return (
-    <View className="w-full max-w-5xl mx-auto">
-      <View className="px-4 md:px-6 mt-6 mb-1.5">
-        <SectionHeader title="Treinos do dia" actionLabel="Ver todos" onAction={onSeeAll} />
-      </View>
-
-      <View className="px-4 md:px-6 flex-col md:flex-row md:flex-wrap gap-4">
-        {routines.slice(0, 3).map((routine) => {
+    <View>
+      <SectionHeader title="Treinos do dia" actionLabel="Ver todos" onAction={onSeeAll} />
+      <View className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
+        {routines.slice(0, 3).map((routine, idx, list) => {
           const { exerciseCount, totalSets } = getRoutineSummary(routine);
           return (
-            <TouchableOpacity
-              key={routine.id}
-              className="w-full md:w-[48%] bg-slate-900 rounded-3xl p-4 md:p-6 border border-slate-800 hover:border-slate-700 transition-all duration-300"
-              onPress={() => onStartRoutine(routine)}
-              activeOpacity={0.85}
-            >
-              <View className="flex-row justify-between items-center gap-2 mb-2">
-                <Dumbbell className="text-blue-500" size={18} />
-                <Text className="text-blue-400 text-xs font-semibold bg-blue-500/15 px-3 py-1 rounded-full shrink" numberOfLines={1}>
-                  {routine.target_muscle}
+            <View key={routine.id} className={`flex-row items-center gap-3 px-4 py-3 ${idx < list.length - 1 ? 'border-b border-slate-800' : ''}`}>
+              <View className="flex-1 min-w-0">
+                <Text className="text-slate-50 text-base font-semibold" numberOfLines={1}>{routine.title}</Text>
+                <Text className="text-slate-400 text-[13px]">
+                  {exerciseCount} {exerciseCount === 1 ? 'exercício' : 'exercícios'} · <Text className="text-slate-300 text-[15px] font-num">{totalSets}</Text> séries
                 </Text>
               </View>
-              <Text className="text-slate-50 text-lg font-bold tracking-tight" numberOfLines={1}>{routine.title}</Text>
-              <Text style={{ fontVariant: ['tabular-nums'] }} className="text-slate-400 text-xs mt-1 mb-4">
-                {exerciseCount} {exerciseCount === 1 ? 'exercício' : 'exercícios'} · {totalSets} séries
-              </Text>
-              <View className="flex-row items-center justify-center bg-blue-600 hover:bg-blue-500 min-h-[44px] rounded-2xl gap-2 transition-all duration-300">
-                <Play className="text-white" size={14} fill="currentColor" />
-                <Text className="text-white font-bold text-xs tracking-wide">Iniciar Treino</Text>
-              </View>
-            </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Iniciar ${routine.title}`}
+                className="flex-row items-center gap-1.5 bg-blue-600 min-h-[44px] px-4 rounded-xl"
+                onPress={() => onStartRoutine(routine)}
+                activeOpacity={0.85}
+              >
+                <Play className="text-white" size={13} fill="currentColor" />
+                <Text className="text-white text-sm font-semibold">Iniciar</Text>
+              </TouchableOpacity>
+            </View>
           );
         })}
       </View>
