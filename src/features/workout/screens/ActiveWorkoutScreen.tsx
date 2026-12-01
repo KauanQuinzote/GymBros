@@ -8,6 +8,8 @@ import { ExerciseTabList } from '../components/ExerciseTabList';
 import { ActiveExerciseTable } from '../components/ActiveExerciseTable';
 import { SetRegisterForm } from '../components/SetRegisterForm';
 import { WorkoutFinishModal } from '../components/WorkoutFinishModal';
+import { CardioSessionSection } from '../components/CardioSessionSection';
+import { CardioService } from '../services/cardioService';
 import { AdvancedSetControls } from '../components/AdvancedSetControls';
 import { useAdvancedSetLogging } from '../hooks/useAdvancedSetLogging';
 import { computeExerciseProgress, resolveSessionExercises } from '../utils/workoutFormatters';
@@ -19,9 +21,10 @@ interface ActiveWorkoutScreenProps {
 export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFinish }) => {
   const {
     activeSession, currentSetLogs, logSet, finishWorkout,
-    cancelWorkout, minimizeWorkout, routines, getLastExerciseLog,
+    cancelWorkout, minimizeWorkout, routines, getLastExerciseLog, cardioLogs, logCardio,
   } = useWorkout();
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [finishCardioText, setFinishCardioText] = useState<string | undefined>();
 
   const exercises = resolveSessionExercises(activeSession, routines);
   const safeIndex = Math.min(selectedIndex, Math.max(0, exercises.length - 1));
@@ -56,6 +59,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
   const handleCompleteWorkout = async () => {
     const result = await finishWorkout();
     setEarnedPoints(result.broPointsEarned);
+    setFinishCardioText(result.cardioSummary && CardioService.describeSummary(result.cardioSummary));
     setFinishModalVisible(true);
   };
 
@@ -81,9 +85,10 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
               <SetRegisterForm currentExercise={currentExercise} currentSetsCount={workingSetsCount} weightKg={weightKg} reps={reps} onChangeWeight={setWeightKg} onChangeReps={setReps} onStepWeight={stepWeight} onStepReps={stepRepsCount} onAddSet={handleAddSet} onNextExercise={() => setSelectedIndex(safeIndex + 1)} hasNextExercise={safeIndex < exercises.length - 1} extraControls={<AdvancedSetControls {...advanced} weightKg={weightKg} reps={reps} />} />
             </View>
           </View>
+          <CardioSessionSection cardioLogs={cardioLogs ?? []} onLogCardio={logCardio} />
         </View>
       </ScrollView>
-      <WorkoutFinishModal visible={finishModalVisible} earnedPoints={earnedPoints} onConfirm={() => { setFinishModalVisible(false); onFinish(); }} />
+      <WorkoutFinishModal visible={finishModalVisible} earnedPoints={earnedPoints} cardioSummaryText={finishCardioText} onConfirm={() => { setFinishModalVisible(false); onFinish(); }} />
     </View>
   );
 };

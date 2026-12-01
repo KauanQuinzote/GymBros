@@ -17,12 +17,13 @@ export function generateUuid(): string {
 }
 
 /**
- * Strips local-only routine_id before persisting a WorkoutSession to Supabase.
+ * Strips local-only fields (routine_id, cardio_summary) before persisting a WorkoutSession to Supabase.
+ * Cardio entries are persisted on their own table (cardio_logs).
  */
 export function toSupabaseSessionPayload(
   session: WorkoutSession
-): Omit<WorkoutSession, 'routine_id'> {
-  const { routine_id: _routineId, ...payload } = session;
+): Omit<WorkoutSession, 'routine_id' | 'cardio_summary'> {
+  const { routine_id: _routineId, cardio_summary: _cardioSummary, ...payload } = session;
   return payload;
 }
 

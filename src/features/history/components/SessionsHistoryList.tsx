@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text } from 'react-native';
 import { Calendar, Dumbbell, Zap } from 'lucide-react-native';
 import { WorkoutSession } from '../../../shared/types';
+import { CardioService } from '../../workout';
 
 interface SessionsHistoryListProps {
   sessions: WorkoutSession[];
@@ -23,6 +24,12 @@ export const SessionsHistoryList: React.FC<SessionsHistoryListProps> = ({ sessio
                 <Dumbbell className="text-emerald-400" size={18} />
                 <Text className="text-slate-50 text-base font-bold">{sess.routine_name}</Text>
               </View>
+
+              {sess.cardio_summary && (
+                <Text className="text-emerald-400 text-xs font-semibold mb-2.5 tabular-nums">
+                  {CardioService.describeSummary(sess.cardio_summary)}
+                </Text>
+              )}
 
               <View className="flex-row justify-between items-center">
                 <Text className="text-slate-400 text-xs">
