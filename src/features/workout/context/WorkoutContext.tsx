@@ -72,6 +72,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     DEFAULT_REST_TIMER_SETTINGS,
   );
   const timerCompletedRef = useRef(false);
+  const previousProfileIdRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     LocalStorageService.getRestTimerSettings().then(setRestTimerSettings);
@@ -88,6 +89,24 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   const activeProfileId = activeProfile?.id;
+
+  useEffect(() => {
+    if (previousProfileIdRef.current === activeProfileId) return;
+    previousProfileIdRef.current = activeProfileId;
+
+    setActiveSession((currentSession) =>
+      activeProfileId && currentSession?.user_id === activeProfileId
+        ? currentSession
+        : null
+    );
+    setPartnerActiveSession(null);
+    setCurrentSetLogs([]);
+    setPartnerSetLogs([]);
+    setIsSessionMinimized(false);
+    timerCompletedRef.current = true;
+    setIsTimerRunning(false);
+    setRestTimerSeconds(60);
+  }, [activeProfileId]);
 
   useEffect(() => {
     if (!activeProfileId) {
@@ -173,7 +192,12 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
             const bro = profiles.find((p) => p.id === updated.user_id);
             const broName = bro?.name || 'Seu Bro';
             const routineName = updated.routine_name || 'Treino';
-            NotificationService.notifyWorkoutStarted(broName, routineName);
+            NotificationService.notifyWorkoutStarted(
+              broName,
+              routineName,
+              updated.user_id,
+              updated.id
+            );
           }
         }
       )
