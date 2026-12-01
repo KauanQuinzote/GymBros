@@ -35,7 +35,9 @@ export const RoutineDetailModal: React.FC<RoutineDetailModalProps> = ({
       setTargetMuscle(routine.target_muscle);
     }
     setConfirmDeleteVisible(false);
-  }, [routine]);
+    // Só ao abrir outra ficha: salvar um exercício atualiza `routine` e não pode apagar o que está sendo digitado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routine?.id]);
 
   if (!visible || !routine) return null;
 

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   WorkoutRoutine,
   WorkoutSession,
@@ -511,6 +511,12 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return true;
   };
 
+  // Referência estável: consumidores usam em dependências de efeito.
+  const getLastExerciseLog = useCallback(
+    (exerciseName: string) => LocalStorageService.getLastExerciseLog(exerciseName),
+    []
+  );
+
   const finishWorkout = async (): Promise<{ broPointsEarned: number; cardioSummary?: CardioSessionSummary }> => {
     if (!activeSession) return { broPointsEarned: 0 };
 
@@ -597,7 +603,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
         addExerciseToRoutine,
         updateExerciseInRoutine,
         removeExerciseFromRoutine,
-        getLastExerciseLog: LocalStorageService.getLastExerciseLog.bind(LocalStorageService),
+        getLastExerciseLog,
       }}
     >
       {children}
