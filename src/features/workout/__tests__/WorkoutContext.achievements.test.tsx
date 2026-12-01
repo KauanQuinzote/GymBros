@@ -59,12 +59,12 @@ describe('WorkoutContext - conquistas ao concluir o treino', () => {
   it('avalia as conquistas depois de salvar o treino e devolve as novas', async () => {
     const sync = jest.spyOn(AchievementService, 'syncProfile').mockImplementation(async (_id, grant) => {
       await grant?.(10);
-      return { newlyUnlocked: [firstWorkout], pointsGranted: 10, baseline: false, baselineCount: 0 };
+      return { newlyUnlocked: [firstWorkout], pointsGranted: 10, baseline: false, baselineCount: 0, nextGoal: null };
     });
 
     const finished = await finish();
 
-    expect(sync).toHaveBeenCalledWith('profile-1', expect.any(Function));
+    expect(sync).toHaveBeenCalledWith('profile-1', expect.any(Function), { excludeSessionId: expect.any(String) });
     expect(finished.newAchievements).toEqual([firstWorkout]);
     expect(finished.achievementPoints).toBe(10);
     expect(addBroPoints).toHaveBeenLastCalledWith(10);

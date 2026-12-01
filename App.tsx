@@ -13,6 +13,7 @@ import { FONT_ASSETS } from './src/shared/theme/typography';
 import { BottomTabBar, BottomTabItem } from './src/shared/components/BottomTabBar';
 import { HistoryScreen } from './src/features/history';
 import { ChillingProvider, ChillingScreen, NudgeModal } from './src/features/chilling';
+import { AchievementCelebrationHost } from './src/features/gamification';
 import { Home, Dumbbell, Award, Flame, TrendingUp } from 'lucide-react-native';
 import { NotificationPermissionGate } from './src/shared/components/NotificationPermissionGate';
 import {
@@ -51,6 +52,7 @@ const MainNavigation: React.FC = () => {
     return (
       <SafeAreaView className="flex-1 bg-slate-950">
         <NudgeModal onReplyPress={() => setActiveTab('chilling')} />
+        <AchievementCelebrationHost />
         <ActiveWorkoutScreen onFinish={() => setActiveTab('home')} />
       </SafeAreaView>
     );
@@ -60,6 +62,7 @@ const MainNavigation: React.FC = () => {
     <SafeAreaView className="flex-1 bg-slate-950">
       <StatusBar barStyle="light-content" />
       <NudgeModal onReplyPress={() => setActiveTab('chilling')} />
+        <AchievementCelebrationHost />
 
       {/* Main Content Area */}
       <View className="flex-1">

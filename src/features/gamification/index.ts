@@ -6,3 +6,5 @@ export * from './services/AchievementService';
 export { AchievementInputLoader } from './services/AchievementInputLoader';
 export * from './components/achievements/AchievementsPanel';
 export * from './hooks/useAchievements';
+export * from './components/achievements/AchievementCelebrationHost';
+export * from './services/CelebrationGate';

@@ -95,4 +95,40 @@ describe('AchievementService', () => {
     expect(result.baseline).toBe(true);
     expect(grant).not.toHaveBeenCalled();
   });
+
+  it('num perfil nunca avaliado, o treino que acabou de terminar fica fora do cálculo inicial e conta pontos', async () => {
+    const grant = jest.fn().mockResolvedValue(undefined);
+    const old = consecutiveDays('2026-10-01', 3);
+    const justFinished = session('2026-11-20T18:00', [log('Supino', 40)]);
+
+    const result = await AchievementService.sync('bro-1', input([...old, justFinished]), grant, undefined, {
+      excludeSessionId: justFinished.session.id,
+    });
+
+    expect(result.baseline).toBe(true);
+    expect(result.baselineCount).toBe(3); // carga de 40 kg, primeiro treino e sequência de 3 dias
+    expect(result.newlyUnlocked.map((a) => a.id)).toEqual([]);
+    expect(grant).not.toHaveBeenCalled();
+  });
+
+  it('o primeiro treino de um perfil novo desbloqueia "Primeiro Treino" com pontos', async () => {
+    const grant = jest.fn().mockResolvedValue(undefined);
+    const first = session('2026-11-20T18:00', [log('Supino', 40)]);
+
+    const result = await AchievementService.sync('bro-1', input([first]), grant, undefined, { excludeSessionId: first.session.id });
+
+    expect(result.baselineCount).toBe(0);
+    expect(result.newlyUnlocked.map((a) => a.id)).toEqual(['strength-max-weight-40', 'consistency-workouts-1']);
+    expect(grant).toHaveBeenCalledWith(20);
+  });
+
+  it('ensureBaseline faz o cálculo inicial uma vez só, sem pontos', async () => {
+    const events: string[] = [];
+    AchievementService.subscribe((e) => events.push(e.type));
+    await AchievementService.ensureBaseline('bro-1', async () => input(consecutiveDays('2026-11-01', 3)));
+    await AchievementService.ensureBaseline('bro-1', async () => input(consecutiveDays('2026-11-01', 5)));
+
+    expect(events).toEqual(['baseline']);
+    expect((await AchievementStateRepository.get('bro-1')).unlocked['consistency-streak-3']).toBeDefined();
+  });
 });

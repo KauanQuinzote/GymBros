@@ -1,10 +1,14 @@
 import {
   Achievement,
   AchievementStatsInput,
+  AchievementStatus,
   computeAchievementStats,
+  evaluateAchievements,
   findNewUnlocks,
+  summarizeAchievements,
+  UnlockedAchievements,
 } from '../domain/achievements';
-import { AchievementStateRepository } from '../repositories/AchievementStateRepository';
+import { AchievementState, AchievementStateRepository } from '../repositories/AchievementStateRepository';
 import { AchievementInputLoader } from './AchievementInputLoader';
 
 export type GrantPoints = (points: number) => Promise<void>;
@@ -16,6 +20,8 @@ export interface AchievementSyncResult {
   /** true quando esta foi a primeira avaliação do perfil. */
   baseline: boolean;
   baselineCount: number;
+  /** Meta mais perto de desbloquear depois desta avaliação ("Quase lá"). */
+  nextGoal: AchievementStatus | null;
 }
 
 export type AchievementEvent =
@@ -39,23 +45,52 @@ const runExclusive = <T>(profileId: string, task: () => Promise<T>): Promise<T> 
   });
 };
 
+export interface AchievementSyncOptions {
+  /**
+   * Sessão que acabou de terminar. Se o perfil ainda não tem cálculo inicial, ela fica fora dele
+   * e conta como conquista nova (com pontos), em vez de ser absorvida pelo histórico.
+   */
+  excludeSessionId?: string;
+}
+
+const withUnlocked = (unlocked: UnlockedAchievements, achievements: Achievement[], at: string) => ({
+  ...unlocked,
+  ...Object.fromEntries(achievements.map((a) => [a.id, at])),
+});
+
+/** Cálculo inicial: marca o que o histórico já merece, sem pontos e sem celebração. */
+async function initialize(profileId: string, state: AchievementState, input: AchievementStatsInput, at: string) {
+  const earned = findNewUnlocks(computeAchievementStats(input), state.unlocked);
+  const next: AchievementState = { unlocked: withUnlocked(state.unlocked, earned, at), initialized_at: at };
+  await AchievementStateRepository.save(profileId, next);
+  emit({ type: 'baseline', profileId, count: earned.length });
+  return { state: next, count: earned.length };
+}
+
 async function evaluate(
   profileId: string,
   input: AchievementStatsInput,
   grantPoints?: GrantPoints,
-  now: Date = new Date()
+  now: Date = new Date(),
+  options: AchievementSyncOptions = {}
 ): Promise<AchievementSyncResult> {
-  const state = await AchievementStateRepository.get(profileId);
-  const fresh = findNewUnlocks(computeAchievementStats(input), state.unlocked);
   const at = now.toISOString();
-  const unlocked = { ...state.unlocked, ...Object.fromEntries(fresh.map((a) => [a.id, at])) };
-
-  if (!state.initialized_at) {
-    await AchievementStateRepository.save(profileId, { unlocked, initialized_at: at });
-    emit({ type: 'baseline', profileId, count: fresh.length });
-    return { newlyUnlocked: [], pointsGranted: 0, baseline: true, baselineCount: fresh.length };
+  let state = await AchievementStateRepository.get(profileId);
+  let baselineCount = 0;
+  const baseline = !state.initialized_at;
+  if (baseline) {
+    const history = options.excludeSessionId
+      ? { ...input, sessions: input.sessions.filter((d) => d.session.id !== options.excludeSessionId) }
+      : input;
+    ({ state, count: baselineCount } = await initialize(profileId, state, history, at));
   }
-  if (fresh.length === 0) return { newlyUnlocked: [], pointsGranted: 0, baseline: false, baselineCount: 0 };
+
+  const stats = computeAchievementStats(input);
+  const fresh = findNewUnlocks(stats, state.unlocked);
+  const unlocked = withUnlocked(state.unlocked, fresh, at);
+  const nextGoal = summarizeAchievements(evaluateAchievements(stats, unlocked)).almostThere[0] ?? null;
+  const summary = { baseline, baselineCount, nextGoal };
+  if (fresh.length === 0) return { newlyUnlocked: [], pointsGranted: 0, ...summary };
 
   // Salva antes de creditar: se o crédito falhar, a conquista não volta a pagar pontos.
   await AchievementStateRepository.save(profileId, { ...state, unlocked });
@@ -70,7 +105,7 @@ async function evaluate(
     }
   }
   emit({ type: 'unlocked', profileId, achievements: fresh });
-  return { newlyUnlocked: fresh, pointsGranted, baseline: false, baselineCount: 0 };
+  return { newlyUnlocked: fresh, pointsGranted, ...summary };
 }
 
 /**
@@ -78,14 +113,36 @@ async function evaluate(
  * vez e avisa a interface. A primeira avaliação de um perfil é o cálculo inicial, sem pontos.
  */
 export const AchievementService = {
-  sync(profileId: string, input: AchievementStatsInput, grantPoints?: GrantPoints, now?: Date) {
-    return runExclusive(profileId, () => evaluate(profileId, input, grantPoints, now));
+  sync(
+    profileId: string,
+    input: AchievementStatsInput,
+    grantPoints?: GrantPoints,
+    now?: Date,
+    options?: AchievementSyncOptions
+  ) {
+    return runExclusive(profileId, () => evaluate(profileId, input, grantPoints, now, options));
   },
 
   /** Carrega o histórico local do perfil e avalia. */
-  async syncProfile(profileId: string, grantPoints?: GrantPoints): Promise<AchievementSyncResult> {
+  async syncProfile(
+    profileId: string,
+    grantPoints?: GrantPoints,
+    options?: AchievementSyncOptions
+  ): Promise<AchievementSyncResult> {
     const input = await AchievementInputLoader.load(profileId);
-    return this.sync(profileId, input, grantPoints);
+    return this.sync(profileId, input, grantPoints, undefined, options);
+  },
+
+  /** Faz o cálculo inicial do perfil se ele ainda não existir (ao entrar no app). Não credita nada. */
+  ensureBaseline(
+    profileId: string,
+    load: (id: string) => Promise<AchievementStatsInput> = AchievementInputLoader.load
+  ): Promise<void> {
+    return runExclusive(profileId, async () => {
+      const state = await AchievementStateRepository.get(profileId);
+      if (state.initialized_at) return;
+      await initialize(profileId, state, await load(profileId), new Date().toISOString());
+    });
   },
 
   subscribe(listener: Listener): () => void {

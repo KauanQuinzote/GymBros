@@ -29,7 +29,7 @@ describe('ChillingContext - conquistas sociais', () => {
       const stored = JSON.parse((await AsyncStorage.getItem('@gymbros_nudges_history')) ?? '[]');
       expect(stored).toHaveLength(1);
       await grant?.(10);
-      return { newlyUnlocked: [], pointsGranted: 10, baseline: false, baselineCount: 0 };
+      return { newlyUnlocked: [], pointsGranted: 10, baseline: false, baselineCount: 0, nextGoal: null };
     });
     const wrapper = ({ children }: { children: React.ReactNode }) => <ChillingProvider>{children}</ChillingProvider>;
     const { result } = renderHook(() => useChilling(), { wrapper });

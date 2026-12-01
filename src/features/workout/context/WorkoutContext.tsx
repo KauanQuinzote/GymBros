@@ -23,7 +23,7 @@ import { shouldNotifyWorkoutStart } from '../domain/shouldNotifyWorkoutStart';
 import { CardioMetricValues, CardioService } from '../services/cardioService';
 import { AdvancedSetOptions, AdvancedSetOptionsSchema } from '../domain/setTypes';
 import { WorkoutCalculatorService } from '../services/workoutCalculator';
-import { Achievement, AchievementService } from '../../gamification';
+import { Achievement, AchievementService, AchievementStatus } from '../../gamification';
 
 export interface FinishWorkoutResult {
   broPointsEarned: number;
@@ -32,6 +32,8 @@ export interface FinishWorkoutResult {
   newAchievements: Achievement[];
   /** Bro Points creditados pelas conquistas (além de broPointsEarned). */
   achievementPoints: number;
+  /** Conquista mais perto de desbloquear, para o resumo do treino. */
+  nextAchievement?: AchievementStatus | null;
 }
 
 interface WorkoutContextType {
@@ -556,11 +558,15 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // Avalia as conquistas com o treino já salvo; uma falha aqui nunca impede concluir o treino.
     let newAchievements: Achievement[] = [];
     let achievementPoints = 0;
+    let nextAchievement: AchievementStatus | null = null;
     if (activeProfile) {
       try {
-        const synced = await AchievementService.syncProfile(activeProfile.id, (points) => addBroPoints(points));
+        const synced = await AchievementService.syncProfile(activeProfile.id, (points) => addBroPoints(points), {
+          excludeSessionId: activeSession.id,
+        });
         newAchievements = synced.newlyUnlocked;
         achievementPoints = synced.pointsGranted;
+        nextAchievement = synced.nextGoal;
       } catch (error) {
         console.warn('[Conquistas] Falha ao avaliar conquistas do treino:', error);
       }
@@ -575,6 +581,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...(cardioSummary ? { cardioSummary } : {}),
       newAchievements,
       achievementPoints,
+      ...(nextAchievement ? { nextAchievement } : {}),
     };
   };
 

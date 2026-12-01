@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, ScrollView, Alert } from 'react-native';
 import { useWorkout } from '../context/WorkoutContext';
+import { useWorkoutFinish } from '../hooks/useWorkoutFinish';
 import { useActiveWorkoutSession } from '../hooks/useActiveWorkoutSession';
 import { RestTimerBar } from '../components/RestTimerBar';
 import { ActiveWorkoutTop } from '../components/ActiveWorkoutTop';
@@ -24,7 +25,6 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
     cancelWorkout, minimizeWorkout, routines, getLastExerciseLog, cardioLogs, logCardio,
   } = useWorkout();
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [finishCardioText, setFinishCardioText] = useState<string | undefined>();
 
   const exercises = resolveSessionExercises(activeSession, routines);
   const safeIndex = Math.min(selectedIndex, Math.max(0, exercises.length - 1));
@@ -36,6 +36,11 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
     earnedPoints, setEarnedPoints, lastHistoryText,
     elapsedText, stepWeight, stepRepsCount,
   } = useActiveWorkoutSession(currentExercise, getLastExerciseLog, activeSession?.started_at);
+  const { finishResult, complete: handleCompleteWorkout, confirm: handleConfirmFinish } = useWorkoutFinish({
+    finishWorkout,
+    onShowSummary: (result) => { setEarnedPoints(result.broPointsEarned); setFinishModalVisible(true); },
+    onClose: () => { setFinishModalVisible(false); onFinish(); },
+  });
   const advanced = useAdvancedSetLogging({
     exercises, currentIndex: safeIndex, currentSetLogs, logSet, onSelectExercise: setSelectedIndex,
   });
@@ -54,13 +59,6 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
     }
     const error = await advanced.submitSet(w, r);
     if (error) Alert.alert('Atenção', error);
-  };
-
-  const handleCompleteWorkout = async () => {
-    const result = await finishWorkout();
-    setEarnedPoints(result.broPointsEarned);
-    setFinishCardioText(result.cardioSummary && CardioService.describeSummary(result.cardioSummary));
-    setFinishModalVisible(true);
   };
 
   return (
@@ -88,7 +86,15 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
         </View>
       </ScrollView>
       <RestTimerBar />
-      <WorkoutFinishModal visible={finishModalVisible} earnedPoints={earnedPoints} cardioSummaryText={finishCardioText} onConfirm={() => { setFinishModalVisible(false); onFinish(); }} />
+      <WorkoutFinishModal
+        visible={finishModalVisible}
+        earnedPoints={earnedPoints}
+        cardioSummaryText={finishResult?.cardioSummary && CardioService.describeSummary(finishResult.cardioSummary)}
+        newAchievements={finishResult?.newAchievements}
+        achievementPoints={finishResult?.achievementPoints}
+        nextAchievement={finishResult?.nextAchievement}
+        onConfirm={handleConfirmFinish}
+      />
     </View>
   );
 };
