@@ -53,14 +53,16 @@ if (Platform.OS !== 'web') {
 
 export class NotificationService {
   private static isInitialized = false;
+  private static permissionGranted = false;
 
   /**
    * Configura o canal de notificação para Android e solicita permissões
    */
   public static async init(): Promise<boolean> {
-    if (this.isInitialized) return true;
+    if (this.isInitialized) return this.permissionGranted;
     if (Platform.OS === 'web') {
       this.isInitialized = true;
+      this.permissionGranted = false;
       return false;
     }
 
@@ -81,8 +83,9 @@ export class NotificationService {
       }
 
       const { status } = await getPermissionsAsync();
+      this.permissionGranted = status === 'granted';
       this.isInitialized = true;
-      return status === 'granted';
+      return this.permissionGranted;
     } catch (error) {
       console.warn('Erro ao inicializar serviço de notificações:', error);
       return false;
@@ -97,7 +100,8 @@ export class NotificationService {
 
     try {
       const { status } = await requestPermissionsAsync();
-      return status === 'granted';
+      this.permissionGranted = status === 'granted';
+      return this.permissionGranted;
     } catch (error) {
       console.warn('Erro ao solicitar permissão de notificações:', error);
       return false;

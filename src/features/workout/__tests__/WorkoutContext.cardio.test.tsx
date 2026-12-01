@@ -101,10 +101,6 @@ describe('WorkoutContext - cardio (issue #10)', () => {
       loadProfiles: jest.fn().mockResolvedValue(undefined),
       trackPresenceStatus: jest.fn().mockResolvedValue(undefined),
       setPresenceScope: jest.fn(),
-      authUserId: null,
-      signInWithEmail: jest.fn().mockResolvedValue(undefined),
-      signUpWithEmail: jest.fn().mockResolvedValue(undefined),
-      signOutAccount: jest.fn().mockResolvedValue(undefined),
       isLoading: false,
     });
   });
