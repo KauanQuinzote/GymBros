@@ -1,12 +1,16 @@
 import './global.css';
 import './src/shared/utils/iconInterop';
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StatusBar } from 'react-native';
+import { View, TouchableOpacity, StatusBar } from 'react-native';
+import { Text } from './src/shared/components/ui';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth, ProfileSelectScreen } from './src/features/auth';
 import { WorkoutProvider, useWorkout, ActiveWorkoutScreen, WorkoutsScreen } from './src/features/workout';
 import { CommunityProvider } from './src/features/communities';
 import { HomeScreen, DashboardScreen } from './src/features/dashboard';
+import { useFonts } from 'expo-font';
+import { FONT_ASSETS } from './src/shared/theme/typography';
+import { BottomTabBar, BottomTabItem } from './src/shared/components/BottomTabBar';
 import { HistoryScreen } from './src/features/history';
 import { ChillingProvider, ChillingScreen, NudgeModal } from './src/features/chilling';
 import { Home, Dumbbell, Award, Flame, TrendingUp } from 'lucide-react-native';
@@ -17,6 +21,14 @@ import {
 } from './src/shared/services/notifications';
 
 type TabType = 'home' | 'workout' | 'evolution' | 'chilling' | 'history';
+
+const TAB_ITEMS: BottomTabItem<TabType>[] = [
+  { key: 'home', label: 'Home', Icon: Home },
+  { key: 'workout', label: 'Treinos', Icon: Dumbbell },
+  { key: 'evolution', label: 'Evolução', Icon: TrendingUp },
+  { key: 'chilling', label: 'Chilling', Icon: Flame },
+  { key: 'history', label: 'Conquistas', Icon: Award },
+];
 
 const MainNavigation: React.FC = () => {
   const { activeProfile } = useAuth();
@@ -66,73 +78,22 @@ const MainNavigation: React.FC = () => {
         {activeTab === 'history' && <HistoryScreen />}
       </View>
 
-      {/* Bottom Navigation Bar (5 Tabs) */}
-      <View className="bg-slate-900 border-t border-slate-800 py-2 px-2">
-        <View className="w-full max-w-5xl mx-auto flex-row justify-around">
-          <TouchableOpacity
-            className={`flex-1 items-center justify-center min-h-[44px] min-w-[44px] py-2 px-1 rounded-xl transition-all duration-300 ${activeTab === 'home' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
-            onPress={() => setActiveTab('home')}
-            activeOpacity={0.7}
-          >
-            <Home color={activeTab === 'home' ? '#0A84FF' : '#64748B'} size={18} />
-            <Text className={`text-[10px] font-semibold mt-1 ${activeTab === 'home' ? 'text-blue-500 font-bold' : 'text-slate-400'}`}>
-              Home
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className={`flex-1 items-center justify-center min-h-[44px] min-w-[44px] py-2 px-1 rounded-xl transition-all duration-300 ${activeTab === 'workout' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
-            onPress={() => setActiveTab('workout')}
-            activeOpacity={0.7}
-          >
-            <View className={activeSession ? 'border-2 border-emerald-500 rounded-xl p-0.5' : ''}>
-              <Dumbbell color={activeTab === 'workout' ? '#0A84FF' : '#64748B'} size={18} />
-            </View>
-            <Text className={`text-[10px] font-semibold mt-1 ${activeTab === 'workout' ? 'text-blue-500 font-bold' : 'text-slate-400'}`}>
-              {activeSession ? 'Em Treino' : 'Treinos'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            accessibilityRole="button"
-            className={`flex-1 items-center justify-center min-h-[44px] min-w-[44px] py-2 px-1 rounded-xl transition-all duration-300 ${activeTab === 'evolution' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
-            onPress={() => setActiveTab('evolution')}
-            activeOpacity={0.7}
-          >
-            <TrendingUp color={activeTab === 'evolution' ? '#0A84FF' : '#64748B'} size={18} />
-            <Text className={`text-[10px] font-semibold mt-1 ${activeTab === 'evolution' ? 'text-blue-500 font-bold' : 'text-slate-400'}`}>
-              Evolução
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className={`flex-1 items-center justify-center min-h-[44px] min-w-[44px] py-2 px-1 rounded-xl transition-all duration-300 ${activeTab === 'chilling' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
-            onPress={() => setActiveTab('chilling')}
-            activeOpacity={0.7}
-          >
-            <Flame color={activeTab === 'chilling' ? '#FF453A' : '#64748B'} size={18} />
-            <Text className={`text-[10px] font-semibold mt-1 ${activeTab === 'chilling' ? 'text-rose-500 font-bold' : 'text-slate-400'}`}>
-              Chilling
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className={`flex-1 items-center justify-center min-h-[44px] min-w-[44px] py-2 px-1 rounded-xl transition-all duration-300 ${activeTab === 'history' ? 'bg-slate-950' : 'hover:bg-slate-800'}`}
-            onPress={() => setActiveTab('history')}
-            activeOpacity={0.7}
-          >
-            <Award color={activeTab === 'history' ? '#0A84FF' : '#64748B'} size={18} />
-            <Text className={`text-[10px] font-semibold mt-1 ${activeTab === 'history' ? 'text-blue-500 font-bold' : 'text-slate-400'}`}>
-              Conquistas
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      <BottomTabBar
+        items={TAB_ITEMS}
+        active={activeTab}
+        onChange={setActiveTab}
+      />
     </SafeAreaView>
   );
 };
 
 export default function App() {
+  // Inter + Barlow Semi Condensed (docs/DESIGN.md). Se falhar, segue com a fonte do sistema.
+  const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
+  if (!fontsLoaded && !fontError) {
+    return <View style={{ flex: 1, backgroundColor: '#020617' }} />;
+  }
+
   return (
     <SafeAreaProvider style={{ flex: 1, backgroundColor: '#0A0D14' }}>
       <AuthProvider>

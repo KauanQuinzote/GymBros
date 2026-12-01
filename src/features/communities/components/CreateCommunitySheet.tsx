@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput } from 'react-native';
+import { View } from 'react-native';
+import { Text, TextInput } from '../../../shared/components/ui';
 import { useCommunity } from '../context/CommunityContext';
 import { CommunitySheetShell } from './CommunitySheetShell';
 import { CommunitySubmitButton } from './CommunitySubmitButton';

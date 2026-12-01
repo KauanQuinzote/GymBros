@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { ChevronDown } from 'lucide-react-native';
 import { SetType } from '../../../shared/types';
 import { SET_TYPE_META } from '../domain/setTypes';

@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, TouchableOpacity, Text } from 'react-native';
+import { ScrollView, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { Activity, Bike, Footprints, Timer, TrendingUp } from 'lucide-react-native';
 import { CardioModality } from '../../../shared/types';
 import { CardioIconName, CardioMetricFactory } from '../domain/cardio';

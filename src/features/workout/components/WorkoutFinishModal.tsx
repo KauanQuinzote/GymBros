@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity } from 'react-native';
+import { Modal, View, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { Award, Zap } from 'lucide-react-native';
 
 interface WorkoutFinishModalProps {
@@ -30,7 +31,7 @@ export const WorkoutFinishModal: React.FC<WorkoutFinishModalProps> = ({
 
           <View className="flex-row items-center bg-amber-400/15 border border-amber-400 px-4 py-2.5 rounded-2xl gap-2 my-5">
             <Zap className="text-amber-400" size={20} />
-            <Text className="text-amber-400 text-lg font-extrabold tabular-nums">
+            <Text className="text-amber-400 text-2xl font-num tabular-nums">
               +{earnedPoints} Bro Points
             </Text>
           </View>

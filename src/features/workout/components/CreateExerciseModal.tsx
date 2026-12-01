@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity, TextInput } from 'react-native';
+import { Modal, View, TouchableOpacity } from 'react-native';
+import { Text, TextInput } from '../../../shared/components/ui';
 import { X } from 'lucide-react-native';
 
 interface CreateExerciseModalProps {

@@ -410,7 +410,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
 
       await waitFor(() => {
-        expect(result.current.lastHistoryText).toBe('Último treino: 82.5kg x 8 reps');
+        expect(result.current.lastHistoryText).toBe('Último treino: 82,5 kg × 8 reps');
       });
       expect(result.current.weightKg).toBe('82.5');
       expect(result.current.reps).toBe('8');
@@ -530,14 +530,14 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
 
       const { container, rerender } = render(<RestTimerBar />);
       expect(container.innerHTML).toBe('');
-      expect(screen.queryByText('Descanso Ativo')).toBeNull();
+      expect(screen.queryByText('Descanso')).toBeNull();
 
       // isTimerRunning true at 0s -> visible with rose color (#FF453A)
       mockedUseWorkout.mockReturnValue(
         buildWorkoutContext({ isTimerRunning: true, restTimerSeconds: 0 }) as ReturnType<typeof useWorkout>
       );
       rerender(<RestTimerBar />);
-      expect(screen.getByText('Descanso Ativo')).toBeTruthy();
+      expect(screen.getByText('Descanso')).toBeTruthy();
       expect(screen.getByText('00:00')).toBeTruthy();
       expect(screen.getByTestId('lucide-timer').getAttribute('data-color')).toBe('#FF453A');
 
@@ -550,7 +550,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       expect(screen.getByTestId('lucide-timer').getAttribute('data-color')).toBe('#FF9F0A');
     });
 
-    it('applies color thresholds at boundaries (31 emerald, 30 amber, 10 amber, 9 rose) and handles +30s / reset', () => {
+    it('applies color thresholds at boundaries (31 emerald, 30 amber, 10 amber, 9 rose) and handles ±15s / reset', () => {
       const startRestTimer = jest.fn();
 
       // Boundary 31 (> 30 -> emerald #30D158 -> #0A84FF)
@@ -588,7 +588,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       expect(screen.getByTestId('lucide-timer').getAttribute('data-color')).toBe('#FF453A');
       expect(container.querySelectorAll('stop')[1]?.getAttribute('data-stop-color')).toBe('#FF9F0A');
 
-      // > 60 updates initialDuration via useEffect and triggers +30s & reset
+      // > 60 updates initialDuration via useEffect and triggers ±15s & reset
       mockedUseWorkout.mockReturnValue(
         buildWorkoutContext({ isTimerRunning: true, restTimerSeconds: 90, startRestTimer }) as ReturnType<typeof useWorkout>
       );
@@ -596,8 +596,11 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       expect(screen.getByText('01:30')).toBeTruthy();
       expect(screen.getByTestId('lucide-timer').getAttribute('data-color')).toBe('#30D158');
 
-      fireEvent.click(screen.getByLabelText('Adicionar 30 segundos'));
-      expect(startRestTimer).toHaveBeenCalledWith(120);
+      fireEvent.click(screen.getByLabelText('Mais 15 segundos'));
+      expect(startRestTimer).toHaveBeenCalledWith(105);
+
+      fireEvent.click(screen.getByLabelText('Menos 15 segundos'));
+      expect(startRestTimer).toHaveBeenCalledWith(75);
 
       fireEvent.click(screen.getByLabelText('Reiniciar descanso'));
       expect(startRestTimer).toHaveBeenCalledWith(60);
@@ -750,11 +753,11 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       expect(container.querySelector('[style*="width: 100%"]')).toBeTruthy();
       expect(screen.queryByText('Nenhuma série registrada ainda neste exercício.')).toBeNull();
       expect(screen.getByText('#1')).toBeTruthy();
-      expect(screen.getByText('70 kg')).toBeTruthy();
-      expect(screen.getByText('10 reps')).toBeTruthy();
+      expect(screen.getByTestId('set-row-log-1').textContent).toContain('70 kg10');
       expect(screen.getByText('#2')).toBeTruthy();
-      expect(screen.getByText('80 kg')).toBeTruthy();
-      expect(screen.getByText('8 reps')).toBeTruthy();
+      expect(screen.getByTestId('set-row-log-2').textContent).toContain('80 kg8');
+      // Sem treino anterior salvo, a coluna "Anterior" mostra traço.
+      expect(screen.getByTestId('set-row-previous-log-1').textContent).toBe('—');
       expect(screen.getAllByText('PR')).toHaveLength(1);
     });
   });

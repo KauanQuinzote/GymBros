@@ -13,6 +13,8 @@ module.exports = {
     '^expo-notifications(.*)$': '<rootDir>/__mocks__/expo-notifications.js',
     '^lucide-react-native$': '<rootDir>/__mocks__/lucide-react-native.js',
     '^react-native-svg$': '<rootDir>/__mocks__/react-native-svg.js',
+    '^expo-font$': '<rootDir>/__mocks__/expo-font.js',
+    '^@expo-google-fonts/(.*)$': '<rootDir>/__mocks__/expo-google-font.js',
   },
   transform: {
     '^.+\\.[jt]sx?$': ['ts-jest', { tsconfig: { jsx: 'react-jsx' } }],

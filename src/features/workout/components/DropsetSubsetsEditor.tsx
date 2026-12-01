@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { Text, TextInput } from '../../../shared/components/ui';
 import { Plus, Trash2 } from 'lucide-react-native';
 
 export interface DropDraft {
@@ -15,7 +16,7 @@ interface DropsetSubsetsEditorProps {
 }
 
 const inputClass =
-  'flex-1 min-w-0 bg-slate-900 text-white rounded-xl min-h-[44px] px-2 text-base font-bold text-center border border-slate-800 tabular-nums';
+  'flex-1 min-w-0 bg-slate-900 text-white rounded-xl min-h-[44px] px-2 text-xl font-num text-center border border-slate-800 tabular-nums';
 
 /** Edita os drops de um Drop-set, cada um com carga e repetições independentes. */
 export const DropsetSubsetsEditor: React.FC<DropsetSubsetsEditorProps> = ({

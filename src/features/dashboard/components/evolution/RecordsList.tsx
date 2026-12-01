@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../../../shared/components/ui';
 import { PersonalRecord } from '../../../workout';
 import { formatNumber, formatShortDate } from '../../utils/evolutionFormatters';
 
@@ -27,8 +28,8 @@ export const RecordsList: React.FC<RecordsListProps> = ({ records }) => {
             </Text>
           </View>
           <View className="items-end">
-            <Text className="text-amber-400 text-base font-bold tabular-nums">{formatNumber(r.estimated_1rm)} kg</Text>
-            <Text className="text-emerald-400 text-xs font-semibold tabular-nums">
+            <Text className="text-amber-400 text-xl font-num tabular-nums">{formatNumber(r.estimated_1rm)} kg</Text>
+            <Text className="text-emerald-400 text-sm font-num tabular-nums">
               +{formatNumber(r.estimated_1rm - r.previous_best_1rm)} kg
             </Text>
           </View>

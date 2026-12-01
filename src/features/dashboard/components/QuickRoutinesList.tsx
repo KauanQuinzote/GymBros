@@ -1,5 +1,7 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { SectionHeader } from '../../../shared/components/SectionHeader';
+import { Text } from '../../../shared/components/ui';
 import { Dumbbell, Play } from 'lucide-react-native';
 import { WorkoutRoutine } from '../../../shared/types';
 import { getRoutineSummary } from '../../workout';
@@ -17,11 +19,8 @@ export const QuickRoutinesList: React.FC<QuickRoutinesListProps> = ({
 }) => {
   return (
     <View className="w-full max-w-5xl mx-auto">
-      <View className="flex-row justify-between items-center px-4 md:px-6 mt-6 mb-4">
-        <Text className="text-slate-50 text-lg font-bold tracking-tight">Treinos do Dia</Text>
-        <TouchableOpacity className="min-h-[44px] justify-center px-2" onPress={onSeeAll} activeOpacity={0.7}>
-          <Text className="text-blue-500 text-sm font-semibold">Ver Todos</Text>
-        </TouchableOpacity>
+      <View className="px-4 md:px-6 mt-6 mb-1.5">
+        <SectionHeader title="Treinos do dia" actionLabel="Ver todos" onAction={onSeeAll} />
       </View>
 
       <View className="px-4 md:px-6 flex-col md:flex-row md:flex-wrap gap-4">

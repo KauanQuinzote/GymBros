@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { View, TouchableOpacity, ScrollView } from 'react-native';
+import { Text } from '../../../../shared/components/ui';
 import { ProgressionStatus, ProgressiveOverloadPoint } from '../../../workout';
 import { formatNumber } from '../../utils/evolutionFormatters';
 import { LineChart } from './LineChart';
@@ -48,7 +49,7 @@ export const ProgressionCard: React.FC<ProgressionCardProps> = ({ exercises, exe
         <View className="flex-row items-end justify-between">
           <View>
             <Text className="text-slate-400 text-[11px] font-semibold uppercase tracking-widest">1RM estimado</Text>
-            <Text className="text-slate-50 text-3xl font-bold tabular-nums">
+            <Text className="text-slate-50 text-4xl font-num tabular-nums">
               {formatNumber(last.estimated_1rm)}<Text className="text-slate-400 text-sm font-medium"> kg</Text>
             </Text>
           </View>

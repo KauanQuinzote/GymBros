@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { Send, Volume2 } from 'lucide-react-native';
 import { ChillingNudgeItem } from '../types';
 import { SpeechService } from '../services/speechService';
