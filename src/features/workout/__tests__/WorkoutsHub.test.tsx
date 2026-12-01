@@ -88,12 +88,15 @@ describe('Ticket 02: Workouts Hub UI (WorkoutsScreen)', () => {
 
   const setupMocks = (overrides: Record<string, unknown> = {}) => {
     mockedUseAuth.mockReturnValue({
+      authUserId: null,
+      signInWithEmail: jest.fn().mockResolvedValue(undefined),
+      signUpWithEmail: jest.fn().mockResolvedValue(undefined),
+      signOutAccount: jest.fn().mockResolvedValue(undefined),
       activeProfile: {
         id: 'user-1',
         name: 'Kauan',
         initials: 'KQ',
         avatar_color: '#0A84FF',
-        pin_code: '1234',
         bro_points: 250,
         streak: 4,
       },
@@ -102,11 +105,9 @@ describe('Ticket 02: Workouts Hub UI (WorkoutsScreen)', () => {
       isPartnerOnline: false,
       partnerStatus: 'OFFLINE',
       onlineBros: [],
-      loginWithPin: jest.fn(),
       logout: jest.fn(),
       addBroPoints: jest.fn(),
       incrementStreak: jest.fn(),
-      registerProfile: jest.fn(),
       loadProfiles: jest.fn(),
       trackPresenceStatus: jest.fn(),
       setPresenceScope: jest.fn(),
@@ -353,12 +354,15 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
     const mockRemoveExerciseFromRoutine = jest.fn().mockResolvedValue(undefined);
 
     mockedUseAuth.mockReturnValue({
+      authUserId: null,
+      signInWithEmail: jest.fn().mockResolvedValue(undefined),
+      signUpWithEmail: jest.fn().mockResolvedValue(undefined),
+      signOutAccount: jest.fn().mockResolvedValue(undefined),
       activeProfile: {
         id: 'user-1',
         name: 'Kauan',
         initials: 'KQ',
         avatar_color: '#0A84FF',
-        pin_code: '1234',
         bro_points: 250,
         streak: 4,
       },
@@ -367,11 +371,9 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
       isPartnerOnline: false,
       partnerStatus: 'OFFLINE',
       onlineBros: [],
-      loginWithPin: jest.fn(),
       logout: jest.fn(),
       addBroPoints: jest.fn(),
       incrementStreak: jest.fn(),
-      registerProfile: jest.fn(),
       loadProfiles: jest.fn(),
       trackPresenceStatus: jest.fn(),
       setPresenceScope: jest.fn(),
@@ -619,7 +621,7 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
       fireEvent.change(screen.getByDisplayValue('4'), { target: { value: '9' } });
       fireEvent.change(screen.getByDisplayValue('10'), { target: { value: '20' } });
 
-      fireEvent.click(screen.getByLabelText('Cancelar edição'));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar edição' }));
 
       expect(onSave).not.toHaveBeenCalled();
       expect(screen.getByText('Supino Reto')).toBeTruthy();

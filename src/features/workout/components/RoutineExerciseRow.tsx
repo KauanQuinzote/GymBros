@@ -43,10 +43,10 @@ export const RoutineExerciseRow: React.FC<RoutineExerciseRowProps> = ({
           <TextInput className="flex-1 min-w-0 bg-slate-900 text-slate-50 rounded-xl px-2 py-2 min-h-[44px] border border-slate-800 text-sm text-center tabular-nums" keyboardType="numeric" value={sets} onChangeText={setSets} />
           <Text className="text-slate-400 text-xs font-semibold">x</Text>
           <TextInput className="flex-1 min-w-0 bg-slate-900 text-slate-50 rounded-xl px-2 py-2 min-h-[44px] border border-slate-800 text-sm text-center tabular-nums" keyboardType="numeric" value={reps} onChangeText={setReps} />
-          <TouchableOpacity className="bg-emerald-500/20 hover:bg-emerald-500/30 rounded-xl min-h-[44px] min-w-[44px] items-center justify-center transition-all duration-300" onPress={handleSave} accessibilityLabel="Salvar exercício">
+          <TouchableOpacity className="bg-emerald-500/20 hover:bg-emerald-500/30 rounded-xl min-h-[44px] min-w-[44px] items-center justify-center transition-all duration-300" onPress={handleSave} accessibilityRole="button" accessibilityLabel="Salvar exercício">
             <Check className="text-emerald-400" size={18} />
           </TouchableOpacity>
-          <TouchableOpacity className="bg-slate-800 hover:bg-slate-700 rounded-xl min-h-[44px] min-w-[44px] items-center justify-center transition-all duration-300" onPress={handleCancel} accessibilityLabel="Cancelar edição">
+          <TouchableOpacity className="bg-slate-800 hover:bg-slate-700 rounded-xl min-h-[44px] min-w-[44px] items-center justify-center transition-all duration-300" onPress={handleCancel} accessibilityRole="button" accessibilityLabel="Cancelar edição">
             <X className="text-slate-400" size={18} />
           </TouchableOpacity>
         </View>
@@ -61,10 +61,10 @@ export const RoutineExerciseRow: React.FC<RoutineExerciseRowProps> = ({
         <Text className="text-slate-300 text-sm font-num tabular-nums" style={{ fontVariant: ['tabular-nums'] }}>{exercise.defaultSets} × {exercise.defaultReps}</Text>
       </View>
       <View className="flex-row items-center gap-2">
-        <TouchableOpacity className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl hover:bg-slate-800 transition-all duration-300" onPress={() => setEditing(true)} accessibilityLabel={`Editar ${exercise.name}`}>
+        <TouchableOpacity className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl hover:bg-slate-800 transition-all duration-300" onPress={() => setEditing(true)} accessibilityRole="button" accessibilityLabel={`Editar ${exercise.name}`}>
           <Edit3 className="text-blue-500" size={17} />
         </TouchableOpacity>
-        <TouchableOpacity className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl hover:bg-slate-800 transition-all duration-300" onPress={onRemove} accessibilityLabel={`Remover ${exercise.name}`}>
+        <TouchableOpacity className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl hover:bg-slate-800 transition-all duration-300" onPress={onRemove} accessibilityRole="button" accessibilityLabel={`Remover ${exercise.name}`}>
           <Trash2 className="text-rose-500" size={17} />
         </TouchableOpacity>
       </View>

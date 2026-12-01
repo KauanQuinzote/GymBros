@@ -8,6 +8,13 @@ import { useAuth } from '../../auth/context/AuthContext';
 import { LocalStorageService } from '../../../shared/services/storage';
 import { BroProfile, WorkoutRoutine } from '../../../shared/types';
 
+type GymBrosPermissionResponse = {
+  status: string;
+  ios?: {
+    status: number;
+  };
+};
+
 jest.mock('../../auth/context/AuthContext', () => ({
   useAuth: jest.fn(),
 }));
@@ -55,12 +62,11 @@ const profile: BroProfile = {
   name: 'Kauan',
   initials: 'K',
   avatar_color: '#0A84FF',
-  pin_code: '1234',
   bro_points: 100,
   streak: 1,
 };
 
-describe('WorkoutContext - criação de ficha', () => {
+describe('WorkoutContext - criaÃ§Ã£o de ficha', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(LocalStorageService.getRoutines).mockResolvedValue([]);
@@ -73,19 +79,21 @@ describe('WorkoutContext - criação de ficha', () => {
       isPartnerOnline: false,
       partnerStatus: 'OFFLINE',
       onlineBros: [],
-      loginWithPin: jest.fn(),
       logout: jest.fn(),
       addBroPoints: jest.fn().mockResolvedValue(undefined),
       incrementStreak: jest.fn().mockResolvedValue(undefined),
-      registerProfile: jest.fn().mockResolvedValue(profile),
       loadProfiles: jest.fn().mockResolvedValue(undefined),
       trackPresenceStatus: jest.fn().mockResolvedValue(undefined),
+      authUserId: null,
+      signInWithEmail: jest.fn().mockResolvedValue(undefined),
+      signUpWithEmail: jest.fn().mockResolvedValue(undefined),
+      signOutAccount: jest.fn().mockResolvedValue(undefined),
       setPresenceScope: jest.fn(),
       isLoading: false,
     });
   });
 
-  it('associa a ficha ao perfil ativo e persiste uma ficha inicialmente sem exercícios', async () => {
+  it('associa a ficha ao perfil ativo e persiste uma ficha inicialmente sem exercÃ­cios', async () => {
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <WorkoutProvider>{children}</WorkoutProvider>
     );
@@ -112,7 +120,7 @@ describe('WorkoutContext - criação de ficha', () => {
     expect(LocalStorageService.addRoutine).toHaveBeenCalledWith(createdRoutine);
   });
 
-  it('adiciona o exercício à ficha existente e persiste a ficha atualizada', async () => {
+  it('adiciona o exercÃ­cio Ã  ficha existente e persiste a ficha atualizada', async () => {
     const routine: WorkoutRoutine = {
       id: 'routine-1',
       title: 'Treino de Peito',

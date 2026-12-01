@@ -3,6 +3,7 @@
   "compilerOptions": {
     "strict": true,
     "jsxImportSource": "nativewind",
+    "ignoreDeprecations": "6.0",
     "types": ["jest", "node", "nativewind/types"]
   },
   "exclude": ["node_modules", "skills", "docs/skills", "app_temp", ".expo", "dist"]

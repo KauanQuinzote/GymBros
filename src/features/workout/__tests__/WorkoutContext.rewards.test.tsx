@@ -55,7 +55,6 @@ const profile = {
   name: 'Kauan',
   initials: 'K',
   avatar_color: '#0A84FF',
-  pin_code: '1234',
   bro_points: 100,
   streak: 1,
 };
@@ -75,24 +74,26 @@ const routine: WorkoutRoutine = {
   ],
 };
 
-describe('WorkoutContext - pontuação do treino', () => {
+describe('WorkoutContext - pontuaÃ§Ã£o do treino', () => {
   const addBroPoints = jest.fn().mockResolvedValue(undefined);
   const incrementStreak = jest.fn().mockResolvedValue(undefined);
 
   beforeEach(() => {
     jest.clearAllMocks();
     mockedUseAuth.mockReturnValue({
+      authUserId: null,
+      signInWithEmail: jest.fn().mockResolvedValue(undefined),
+      signUpWithEmail: jest.fn().mockResolvedValue(undefined),
+      signOutAccount: jest.fn().mockResolvedValue(undefined),
       activeProfile: profile,
       partnerProfile: null,
       profiles: [profile],
       isPartnerOnline: false,
       partnerStatus: 'OFFLINE',
       onlineBros: [],
-      loginWithPin: jest.fn(),
       logout: jest.fn(),
       addBroPoints,
       incrementStreak,
-      registerProfile: jest.fn().mockResolvedValue(profile),
       loadProfiles: jest.fn().mockResolvedValue(undefined),
       trackPresenceStatus: jest.fn().mockResolvedValue(undefined),
       setPresenceScope: jest.fn(),
@@ -100,7 +101,7 @@ describe('WorkoutContext - pontuação do treino', () => {
     });
   });
 
-  it('credita os pontos calculados ao finalizar mesmo com exercícios restantes', async () => {
+  it('credita os pontos calculados ao finalizar mesmo com exercÃ­cios restantes', async () => {
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <WorkoutProvider>{children}</WorkoutProvider>
     );

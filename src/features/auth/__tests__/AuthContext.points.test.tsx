@@ -27,6 +27,15 @@ const mockChannel: any = {
 jest.mock('../../../shared/services/supabaseClient', () => ({
   isSupabaseConfigured: true,
   supabase: {
+    auth: {
+      getSession: jest.fn().mockResolvedValue({
+        data: { session: { user: { id: 'auth-1' } } },
+        error: null,
+      }),
+      onAuthStateChange: jest.fn().mockReturnValue({
+        data: { subscription: { unsubscribe: jest.fn() } },
+      }),
+    },
     from: jest.fn(() => ({ select: mockSelect, update: mockUpdate, insert: mockInsert })),
     channel: jest.fn(() => mockChannel),
     removeChannel: jest.fn(),
@@ -43,6 +52,7 @@ jest.mock('../../../shared/services/storage', () => ({
 
 const dbProfile = {
   id: 'profile-1',
+  auth_user_id: 'auth-1',
   name: 'Ana Silva',
   initials: 'AS',
   avatar_color: '#0A84FF',
@@ -67,10 +77,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 const renderLoggedIn = async (profileOverrides: Partial<typeof dbProfile> = {}) => {
   mockSelect.mockResolvedValue({ data: [{ ...dbProfile, ...profileOverrides }], error: null });
   const hook = renderHook(() => useAuth(), { wrapper });
-  await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
-  act(() => {
-    hook.result.current.loginWithPin(dbProfile.id, dbProfile.pin_code);
-  });
+  await waitFor(() => expect(hook.result.current.activeProfile).not.toBeNull());
   return hook;
 };
 
@@ -187,27 +194,6 @@ describe('AuthContext - persistência de pontos e streak no Supabase', () => {
     expect(result.current.activeProfile?.bro_points).toBe(30);
     expect(mockUpdate).toHaveBeenCalledWith({ bro_points: 30 });
     await act(async () => resolveUpdate({ data: [{ id: dbProfile.id }], error: null }));
-  });
-
-  it('não perde pontos ao cadastrar um perfil logo depois de creditar pontos', async () => {
-    // O insert devolve a linha com o mesmo id gerado no cliente
-    mockInsert.mockImplementation(((rows: any[]) => ({
-      select: () => ({
-        single: () => Promise.resolve({ data: { ...rows[0], last_workout_date: null }, error: null }),
-      }),
-    })) as any);
-    const { result } = await renderLoggedIn();
-    const { addBroPoints, registerProfile } = result.current;
-
-    await act(async () => {
-      await addBroPoints(150);
-      await registerProfile({ name: 'Bruno Costa', initials: 'BC', avatar_color: '#30D158', pin_code: '5678' });
-    });
-
-    expect(result.current.profiles).toEqual([
-      expect.objectContaining({ id: dbProfile.id, bro_points: 170 }),
-      expect.objectContaining({ name: 'Bruno Costa', bro_points: 0 }),
-    ]);
   });
 
   it('não propaga exceção quando o cliente Supabase lança erro', async () => {

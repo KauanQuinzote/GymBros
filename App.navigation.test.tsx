@@ -1,3 +1,4 @@
+
 /**
  * @jest-environment jsdom
  */
@@ -8,6 +9,34 @@ import App from './App';
 jest.mock('./global.css', () => ({}));
 jest.mock('./src/shared/utils/iconInterop', () => ({}));
 
+jest.mock('./src/features/auth', () => {
+  const React = require('react');
+
+  return {
+    AuthProvider: ({ children }: { children: React.ReactNode }) => children,
+
+    useAuth: () => ({
+      activeProfile: {
+        id: 'profile-1',
+        name: 'Ana Silva',
+        initials: 'AS',
+        avatar_color: '#0A84FF',
+        bro_points: 20,
+        streak: 2,
+      },
+      authUserId: 'auth-user-1',
+      profiles: [],
+      partnerProfile: null,
+      isPartnerOnline: false,
+      partnerStatus: 'OFFLINE',
+      onlineBros: [],
+      isLoading: false,
+    }),
+
+    ProfileSelectScreen: () => null,
+  };
+});
+
 jest.mock('./src/shared/services/supabaseClient', () => ({
   isSupabaseConfigured: false,
   supabase: null,
@@ -16,17 +45,7 @@ jest.mock('./src/shared/services/supabaseClient', () => ({
 jest.mock('./src/shared/services/storage', () => ({
   DEFAULT_PROFILES: [],
   LocalStorageService: {
-    getProfiles: jest.fn().mockResolvedValue([
-      {
-        id: 'profile-1',
-        name: 'Ana Silva',
-        initials: 'AS',
-        avatar_color: '#0A84FF',
-        pin_code: '1234',
-        bro_points: 20,
-        streak: 2,
-      },
-    ]),
+    getProfiles: jest.fn().mockResolvedValue([]),
     saveProfiles: jest.fn().mockResolvedValue(undefined),
     getRoutines: jest.fn().mockResolvedValue([]),
   },
@@ -34,7 +53,7 @@ jest.mock('./src/shared/services/storage', () => ({
 
 jest.mock('./src/shared/services/notifications', () => ({
   NotificationService: {
-    init: jest.fn(),
+    init: jest.fn().mockResolvedValue(true),
   },
 }));
 
@@ -44,36 +63,83 @@ jest.mock('./src/shared/components/NotificationPermissionGate', () => ({
 
 jest.mock('react-native-safe-area-context', () => {
   const React = require('react');
-  const SafeAreaProvider = ({ children }: { children: React.ReactNode }) => children;
-  const SafeAreaView = ({ children }: { children: React.ReactNode }) =>
-    React.createElement('div', null, children);
-  return { SafeAreaProvider, SafeAreaView };
+
+  const SafeAreaProvider = ({
+    children,
+  }: {
+    children: React.ReactNode;
+  }) => children;
+
+  const SafeAreaView = ({
+    children,
+  }: {
+    children: React.ReactNode;
+  }) => React.createElement('div', null, children);
+
+  return {
+    SafeAreaProvider,
+    SafeAreaView,
+  };
 });
+
+jest.mock('./src/features/communities', () => ({
+  CommunityProvider: ({
+    children,
+  }: {
+    children: React.ReactNode;
+  }) => children,
+}));
 
 jest.mock('./src/features/workout', () => {
   const React = require('react');
-  const WorkoutContext = React.createContext({ activeSession: null, isSessionMinimized: false });
+
+  const WorkoutContext = React.createContext({
+    activeSession: null,
+    isSessionMinimized: false,
+  });
 
   return {
-    WorkoutProvider: ({ children }: { children: React.ReactNode }) =>
-      React.createElement(WorkoutContext.Provider, {
-        value: { activeSession: null, isSessionMinimized: false },
-        children,
-      }),
+    WorkoutProvider: ({
+      children,
+    }: {
+      children: React.ReactNode;
+    }) =>
+      React.createElement(
+        WorkoutContext.Provider,
+        {
+          value: {
+            activeSession: null,
+            isSessionMinimized: false,
+          },
+        },
+        children
+      ),
+
     useWorkout: () => React.useContext(WorkoutContext),
+
     ActiveWorkoutScreen: () => null,
-    WorkoutsScreen: ({ onStartWorkout }: { onStartWorkout: () => void }) =>
+
+    WorkoutsScreen: ({
+      onStartWorkout,
+    }: {
+      onStartWorkout: () => void;
+    }) =>
       React.createElement(
         'div',
         null,
         React.createElement('h1', null, 'Tela de treinos'),
-        React.createElement('button', { onClick: onStartWorkout }, 'Começar treino')
+        React.createElement(
+          'button',
+          { onClick: onStartWorkout },
+          'Começar treino'
+        )
       ),
   };
 });
 
 jest.mock('./src/features/dashboard', () => {
   const React = require('react');
+
   return {
     HomeScreen: ({
       onNavigateToWorkout,
@@ -88,9 +154,24 @@ jest.mock('./src/features/dashboard', () => {
         'div',
         null,
         React.createElement('h1', null, 'Home principal'),
-        React.createElement('button', { onClick: onNavigateToWorkout }, 'Atalho: Treinos'),
-        React.createElement('button', { onClick: onNavigateToHistory }, 'Atalho: Histórico'),
-        React.createElement('button', { onClick: onNavigateToChilling }, 'Atalho: Chilling')
+
+        React.createElement(
+          'button',
+          { onClick: onNavigateToWorkout },
+          'Atalho: Treinos'
+        ),
+
+        React.createElement(
+          'button',
+          { onClick: onNavigateToHistory },
+          'Atalho: Histórico'
+        ),
+
+        React.createElement(
+          'button',
+          { onClick: onNavigateToChilling },
+          'Atalho: Chilling'
+        )
       ),
     DashboardScreen: ({ onNavigateToWorkout }: { onNavigateToWorkout?: () => void }) =>
       React.createElement(
@@ -102,73 +183,61 @@ jest.mock('./src/features/dashboard', () => {
   };
 });
 
-jest.mock('./src/features/history', () => {
-  const React = require('react');
-  return {
-    HistoryScreen: () => React.createElement('h1', null, 'Histórico e conquistas'),
-  };
-});
+jest.mock('./src/features/history', () => ({
+  HistoryScreen: () =>
+    React.createElement('h1', null, 'Histórico e conquistas'),
+}));
 
 jest.mock('./src/features/chilling', () => ({
-  ChillingProvider: ({ children }: { children: React.ReactNode }) => children,
-  ChillingScreen: () => React.createElement('h1', null, 'Tela Chilling'),
+  ChillingProvider: ({
+    children,
+  }: {
+    children: React.ReactNode;
+  }) => children,
+
+  ChillingScreen: () =>
+    React.createElement('h1', null, 'Tela Chilling'),
+
   NudgeModal: () => null,
 }));
 
 jest.mock('lucide-react-native', () => {
-  const React = require('react');
   const Icon = () => null;
-  return {
-    Home: Icon,
-    Dumbbell: Icon,
-    Calendar: Icon,
-    Award: Icon,
-    Flame: Icon,
-    TrendingUp: Icon,
-    Plus: Icon,
-    ChevronRight: Icon,
-    UserPlus: Icon,
-    RefreshCw: Icon,
-    Users: Icon,
-    Delete: Icon,
-    X: Icon,
-  };
+  return new Proxy(
+    { __esModule: true },
+    {
+      get: (target, prop) =>
+        prop in target
+          ? target[prop as keyof typeof target]
+          : Icon,
+    }
+  );
 });
 
-const enterPin = (digits: string[]) => {
-  fireEvent.click(screen.getByText('Ana Silva'));
-  // O teclado do PIN é o último elemento com cada dígito (a lista de perfis também mostra números).
-  digits.forEach((digit) => {
-    const matches = screen.getAllByText(digit);
-    fireEvent.click(matches[matches.length - 1]);
-  });
-};
-
-describe('App - navegação depois do PIN', () => {
-  it('não entra na Home quando o PIN está incorreto', async () => {
-    render(<App />);
-
-    await screen.findByText('Ana Silva');
-    enterPin(['0', '0', '0', '0']);
-
-    expect(await screen.findByText('PIN incorreto. Tente novamente.')).toBeTruthy();
-    expect(screen.queryByText('Home principal')).toBeNull();
+describe('App - navegação depois da autenticação', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
   });
 
-  it('abre a Home com PIN válido e navega pelas abas e atalhos', async () => {
+  it('abre a Home quando existe um perfil autenticado', () => {
     render(<App />);
 
-    await screen.findByText('Ana Silva');
-    enterPin(['1', '2', '3', '4']);
+    expect(screen.getByText('Home principal')).toBeTruthy();
+  });
 
-    expect(await screen.findByText('Home principal')).toBeTruthy();
+  it('navega da Home para Treinos pelo atalho', () => {
+    render(<App />);
 
     fireEvent.click(screen.getByText('Atalho: Treinos'));
-    expect(await screen.findByText('Tela de treinos')).toBeTruthy();
 
-    fireEvent.click(screen.getByText('Home'));
+    expect(screen.getByText('Tela de treinos')).toBeTruthy();
+  });
+
+  it('navega pelas quatro abas principais', async () => {
+    render(<App />);
+
     fireEvent.click(screen.getByText('Treinos'));
-    expect(await screen.findByText('Tela de treinos')).toBeTruthy();
+    expect(screen.getByText('Tela de treinos')).toBeTruthy();
 
     fireEvent.click(screen.getByText('Evolução'));
     expect(await screen.findByText('Tela de evolução')).toBeTruthy();
@@ -177,19 +246,41 @@ describe('App - navegação depois do PIN', () => {
 
     fireEvent.click(screen.getByText('Home'));
     fireEvent.click(screen.getByText('Chilling'));
-    expect(await screen.findByText('Tela Chilling')).toBeTruthy();
+    expect(screen.getByText('Tela Chilling')).toBeTruthy();
 
     fireEvent.click(screen.getByText('Conquistas'));
-    expect(await screen.findByText('Histórico e conquistas')).toBeTruthy();
+    expect(
+      screen.getByText('Histórico e conquistas')
+    ).toBeTruthy();
 
     fireEvent.click(screen.getByText('Home'));
-    expect(await screen.findByText('Home principal')).toBeTruthy();
+    expect(screen.getByText('Home principal')).toBeTruthy();
+  });
+
+  it('navega para Histórico pelo atalho da Home', () => {
+    render(<App />);
 
     fireEvent.click(screen.getByText('Atalho: Histórico'));
-    expect(await screen.findByText('Histórico e conquistas')).toBeTruthy();
 
-    fireEvent.click(screen.getByText('Home'));
+    expect(
+      screen.getByText('Histórico e conquistas')
+    ).toBeTruthy();
+  });
+
+  it('navega para Chilling pelo atalho da Home', () => {
+    render(<App />);
+
     fireEvent.click(screen.getByText('Atalho: Chilling'));
-    expect(await screen.findByText('Tela Chilling')).toBeTruthy();
+
+    expect(screen.getByText('Tela Chilling')).toBeTruthy();
+  });
+
+  it('retorna para Home depois de navegar entre as telas', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByText('Treinos'));
+    fireEvent.click(screen.getByText('Home'));
+
+    expect(screen.getByText('Home principal')).toBeTruthy();
   });
 });
