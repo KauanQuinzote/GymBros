@@ -166,6 +166,27 @@ export const LocalStorageService = {
     await AsyncStorage.setItem(`${CARDIO_KEY}_${sessionId}`, JSON.stringify(entries));
   },
 
+  /**
+   * Séries de trabalho do exercício na sessão mais recente (diferente da atual) em que ele apareceu.
+   * Alimenta a coluna "Anterior" da tabela de séries.
+   */
+  async getPreviousExerciseLogs(exerciseName: string, excludeSessionId?: string): Promise<WorkoutSetLog[]> {
+    try {
+      const sessions = await this.getSessions();
+      for (const session of sessions) {
+        if (session.id === excludeSessionId) continue;
+        const logs = await this.getSetLogs(session.id);
+        const working = logs.filter(
+          (l) => l.exercise_name === exerciseName && l.set_type !== 'warmup' && l.set_type !== 'feeder'
+        );
+        if (working.length > 0) return working;
+      }
+      return [];
+    } catch {
+      return [];
+    }
+  },
+
   async getLastExerciseLog(exerciseName: string): Promise<WorkoutSetLog | null> {
     try {
       const sessions = await this.getSessions();

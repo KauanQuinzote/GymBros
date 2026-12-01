@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity } from 'react-native';
+import { Modal, View, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 
 interface ConfirmModalProps {
   visible: boolean;

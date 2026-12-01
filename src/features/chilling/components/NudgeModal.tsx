@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { View, Text, TouchableOpacity, Modal } from 'react-native';
+import { View, TouchableOpacity, Modal } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { useChilling } from '../context/ChillingContext';
 import { AudioService } from '../services/audioService';
 import { Flame, X, MessageSquareReply, Volume2 } from 'lucide-react-native';

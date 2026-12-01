@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { ChevronRight } from 'lucide-react-native';
 import { WorkoutSession } from '../../../shared/types';
 
@@ -23,7 +24,7 @@ export const ActiveWorkoutBanner: React.FC<ActiveWorkoutBannerProps> = ({ sessio
         </View>
       </View>
       <View className="flex-row items-center bg-white/20 px-3 py-1.5 rounded-xl gap-1">
-        <Text className="text-white font-bold text-xs">VOLTAR</Text>
+        <Text className="text-white font-semibold text-sm">Voltar</Text>
         <ChevronRight className="text-white" size={16} />
       </View>
     </TouchableOpacity>

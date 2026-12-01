@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, View, Text, TouchableOpacity } from 'react-native';
+import { Modal, View, TouchableOpacity } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { CardioModality } from '../../../shared/types';
 import { CardioMetricKey } from '../domain/cardio';
 import { CardioMetricValues, CardioService } from '../services/cardioService';

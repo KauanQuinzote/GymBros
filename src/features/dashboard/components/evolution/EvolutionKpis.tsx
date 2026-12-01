@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../../../shared/components/ui';
 import { DeltaTone, formatDelta, formatTonnage } from '../../utils/evolutionFormatters';
 
 interface EvolutionKpisProps {
@@ -14,11 +15,11 @@ const TONE: Record<DeltaTone, string> = { up: 'text-emerald-400', down: 'text-or
 const Tile: React.FC<{ label: string; value: string; unit?: string; delta?: ReturnType<typeof formatDelta> }> = ({ label, value, unit, delta }) => (
   <View accessible accessibilityLabel={`${label}: ${value}${unit ? ` ${unit}` : ''}${delta ? `, ${delta.text}` : ''}`} className="flex-1 bg-slate-900 border border-slate-800 rounded-2xl p-3 gap-1">
     <Text className="text-slate-400 text-[11px] font-semibold uppercase tracking-widest">{label}</Text>
-    <Text className="text-slate-50 text-2xl font-bold tabular-nums">
+    <Text className="text-slate-50 text-3xl font-num tabular-nums">
       {value}
       {unit ? <Text className="text-slate-400 text-xs font-medium"> {unit}</Text> : null}
     </Text>
-    <Text className={`text-xs font-semibold tabular-nums ${delta ? TONE[delta.tone] : 'text-slate-600'}`}>
+    <Text className={`text-sm font-num tabular-nums ${delta ? TONE[delta.tone] : 'text-slate-600'}`}>
       {delta ? `${delta.text} vs anterior` : ' '}
     </Text>
   </View>

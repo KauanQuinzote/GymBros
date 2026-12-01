@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { Users } from 'lucide-react-native';
 import { useCommunity } from '../context/CommunityContext';
 import { useCommunitySheets } from './CommunityActions';

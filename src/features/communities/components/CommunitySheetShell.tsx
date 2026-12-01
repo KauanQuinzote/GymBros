@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { Modal, View, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { Text } from '../../../shared/components/ui';
 import { X } from 'lucide-react-native';
 
 interface CommunitySheetShellProps {

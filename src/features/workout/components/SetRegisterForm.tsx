@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { Text, TextInput } from '../../../shared/components/ui';
 import * as Haptics from 'expo-haptics';
 import { Plus, Minus, CheckCircle2 } from 'lucide-react-native';
 import { ExerciseDefinition } from '../../../shared/types';
@@ -35,7 +36,7 @@ const StepperField: React.FC<StepperFieldProps> = ({
       <TouchableOpacity accessibilityLabel={decLabel} className="bg-slate-800 hover:bg-slate-700 min-h-[44px] min-w-[44px] rounded-xl items-center justify-center transition-all duration-300" onPress={onDec}>
         <Minus className="text-slate-50" size={16} />
       </TouchableOpacity>
-      <TextInput accessibilityLabel={inputLabel} className="flex-1 min-w-0 bg-slate-900 text-white rounded-xl min-h-[44px] px-2 text-lg font-bold text-center border border-slate-800 tabular-nums" keyboardType="numeric" value={value} onChangeText={onChangeText} />
+      <TextInput accessibilityLabel={inputLabel} className="flex-1 min-w-0 bg-slate-900 text-white rounded-xl min-h-[44px] px-2 text-2xl font-num text-center border border-slate-800 tabular-nums" keyboardType="numeric" value={value} onChangeText={onChangeText} />
       <TouchableOpacity accessibilityLabel={incLabel} className="bg-slate-800 hover:bg-slate-700 min-h-[44px] min-w-[44px] rounded-xl items-center justify-center transition-all duration-300" onPress={onInc}>
         <Plus className="text-slate-50" size={16} />
       </TouchableOpacity>

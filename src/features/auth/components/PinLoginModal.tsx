@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Modal } from 'react-native';
+import { View, TouchableOpacity, Modal } from 'react-native';
+import { Avatar } from '../../../shared/components/Avatar';
+import { Text } from '../../../shared/components/ui';
 import { BroProfile } from '../../../shared/types';
 import { Delete, X } from 'lucide-react-native';
 
@@ -51,8 +53,8 @@ export const PinLoginModal: React.FC<PinLoginModalProps> = ({
             <X className="text-slate-400" size={24} />
           </TouchableOpacity>
 
-          <View style={{ backgroundColor: profile.avatar_color || '#0A84FF' }} className="w-16 h-16 rounded-full justify-center items-center mb-3">
-            <Text className="text-white text-2xl font-bold">{profile.initials}</Text>
+          <View className="mb-3">
+            <Avatar initials={profile.initials} color={profile.avatar_color} size={64} />
           </View>
 
           <Text className="text-slate-50 text-2xl font-bold tracking-tight">{profile.name}</Text>
