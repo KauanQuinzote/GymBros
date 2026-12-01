@@ -6,13 +6,22 @@ const AchievementStateSchema = z.object({
   unlocked: z.record(z.string(), z.string()),
   /** Data do cálculo inicial; null enquanto o perfil nunca foi avaliado. */
   initialized_at: z.string().nullable(),
+  /** Quantas conquistas o cálculo inicial marcou, para o aviso na aba Conquistas. */
+  baseline_count: z.number().int().nonnegative().default(0),
+  /** true depois que o aviso do cálculo inicial foi mostrado. */
+  baseline_seen: z.boolean().default(true),
 });
 
 export type AchievementState = z.infer<typeof AchievementStateSchema>;
 
 const storageKey = (profileId: string) => `@gymbros_achievements_v2_${profileId}`;
 
-export const emptyAchievementState = (): AchievementState => ({ unlocked: {}, initialized_at: null });
+export const emptyAchievementState = (): AchievementState => ({
+  unlocked: {},
+  initialized_at: null,
+  baseline_count: 0,
+  baseline_seen: true,
+});
 
 /** Estado de conquistas por perfil no AsyncStorage. Conteúdo inválido conta como perfil nunca avaliado. */
 export const AchievementStateRepository = {

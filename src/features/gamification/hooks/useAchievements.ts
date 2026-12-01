@@ -12,7 +12,7 @@ import { AchievementService } from '../services/AchievementService';
 
 export interface AchievementsView {
   summary: AchievementsSummary | null;
-  /** Conquistas que o histórico já merecia na primeira avaliação (0 depois disso). */
+  /** Conquistas que o histórico já merecia no cálculo inicial; só na primeira visita à aba. */
   baselineCount: number;
 }
 
@@ -33,11 +33,12 @@ export const useAchievements = (): AchievementsView => {
 
     const refresh = async (evaluate: boolean) => {
       const input = await AchievementInputLoader.load(profileId);
-      const synced = evaluate ? await AchievementService.sync(profileId, input, (p) => grantRef.current(p)) : null;
+      if (evaluate) await AchievementService.sync(profileId, input, (p) => grantRef.current(p));
+      const notice = evaluate ? await AchievementService.takeBaselineNotice(profileId) : 0;
       const state = await AchievementStateRepository.get(profileId);
       const summary = summarizeAchievements(evaluateAchievements(computeAchievementStats(input), state.unlocked));
       if (!alive) return;
-      setView((prev) => ({ summary, baselineCount: synced?.baseline ? synced.baselineCount : prev.baselineCount }));
+      setView((prev) => ({ summary, baselineCount: notice || prev.baselineCount }));
     };
     const fail = (error: unknown) => console.warn('[Conquistas] Falha ao carregar conquistas:', error);
 

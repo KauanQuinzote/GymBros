@@ -61,7 +61,12 @@ const withUnlocked = (unlocked: UnlockedAchievements, achievements: Achievement[
 /** Cálculo inicial: marca o que o histórico já merece, sem pontos e sem celebração. */
 async function initialize(profileId: string, state: AchievementState, input: AchievementStatsInput, at: string) {
   const earned = findNewUnlocks(computeAchievementStats(input), state.unlocked);
-  const next: AchievementState = { unlocked: withUnlocked(state.unlocked, earned, at), initialized_at: at };
+  const next: AchievementState = {
+    unlocked: withUnlocked(state.unlocked, earned, at),
+    initialized_at: at,
+    baseline_count: earned.length,
+    baseline_seen: earned.length === 0,
+  };
   await AchievementStateRepository.save(profileId, next);
   emit({ type: 'baseline', profileId, count: earned.length });
   return { state: next, count: earned.length };
@@ -142,6 +147,16 @@ export const AchievementService = {
       const state = await AchievementStateRepository.get(profileId);
       if (state.initialized_at) return;
       await initialize(profileId, state, await load(profileId), new Date().toISOString());
+    });
+  },
+
+  /** Devolve quantas conquistas o cálculo inicial marcou, só na primeira vez que é chamado. */
+  takeBaselineNotice(profileId: string): Promise<number> {
+    return runExclusive(profileId, async () => {
+      const state = await AchievementStateRepository.get(profileId);
+      if (state.baseline_seen || state.baseline_count === 0) return 0;
+      await AchievementStateRepository.save(profileId, { ...state, baseline_seen: true });
+      return state.baseline_count;
     });
   },
 

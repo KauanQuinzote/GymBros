@@ -49,6 +49,21 @@ describe('AchievementsPanel', () => {
     expect(screen.getByText('Quase lá')).toBeTruthy();
   });
 
+  it('mostra o aviso do cálculo inicial feito no login uma única vez', async () => {
+    await saveWorkout('s1', 2, 60);
+    await saveWorkout('s2', 3, 62.5);
+    await saveWorkout('s3', 4, 65);
+    await AchievementService.ensureBaseline('bro-1');
+
+    const first = render(<AchievementsPanel />);
+    expect(await screen.findByText(/você já tinha 5 conquistas/i)).toBeTruthy();
+    first.unmount();
+
+    render(<AchievementsPanel />);
+    await screen.findByText(/Trilhas · 5 de/);
+    expect(screen.queryByText(/você já tinha/i)).toBeNull();
+  });
+
   it('mostra trilhas secretas como "???" e filtra por categoria', async () => {
     render(<AchievementsPanel />);
     await screen.findByText(/Trilhas · 0 de/);
