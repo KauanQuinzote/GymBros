@@ -22,7 +22,7 @@ export const SetRowItem: React.FC<SetRowItemProps> = ({ log, previous }) => {
     <View testID={`set-row-${log.id}`} className="py-2 border-b border-slate-800">
       <View className="flex-row justify-between items-center">
         <View className="flex-1 flex-row justify-center items-center gap-1">
-          <Text className="text-blue-500 text-base font-num tabular-nums">#{log.set_number}</Text>
+          <Text className="text-blue-500 text-base font-num tabular-nums">{log.set_number}</Text>
           <SetTypeBadge setType={log.set_type} />
         </View>
         <Text testID={`set-row-previous-${log.id}`} className="text-slate-500 text-sm font-num font-medium flex-1 text-center tabular-nums">
