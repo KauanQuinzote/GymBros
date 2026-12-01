@@ -2,7 +2,13 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { BroProfile } from '../../../shared/types';
 import { LocalStorageService, DEFAULT_PROFILES } from '../../../shared/services/storage';
 import { supabase, isSupabaseConfigured } from '../../../shared/services/supabaseClient';
-import { persistProfileStats } from '../services/persistProfileStats';
+import { persistProfileStats, ProfileStats } from '../services/persistProfileStats';
+import {
+  PendingStatField,
+  clearPendingStats,
+  getPendingStats,
+  markPendingStats,
+} from '../services/pendingProfileStats';
 import { toLocalDateString } from '../../../shared/utils/localDate';
 import { computeNextStreak } from '../domain/computeNextStreak';
 
@@ -51,6 +57,54 @@ const generateUUID = (): string => {
 /** Canal de presenca isolado por comunidade (ADR 006). */
 export const getPresenceChannelName = (communityId: string | null): string =>
   communityId ? `presence:community:${communityId}` : 'bro_presence';
+
+const STAT_FIELDS: PendingStatField[] = ['bro_points', 'streak', 'last_workout_date'];
+
+/**
+ * Envia pontos/streak ao Supabase e registra o resultado (issue #42): campos que falharam ficam
+ * pendentes para reenvio ao reabrir o app; campos gravados com sucesso deixam de estar pendentes.
+ */
+const syncProfileStats = async (profileId: string, stats: ProfileStats): Promise<void> => {
+  const fields = STAT_FIELDS.filter((f) => f in stats);
+  if (fields.length === 0) return;
+  const ok = await persistProfileStats(profileId, stats);
+  if (!ok) {
+    await markPendingStats(profileId, fields);
+    return;
+  }
+  // So deixa de estar pendente o campo cujo valor local ainda e o que foi gravado: se um treino
+  // mais novo mudou o valor (e falhou) enquanto esta gravacao estava na rede, a pendencia continua.
+  const local = (await LocalStorageService.getProfiles()).find((p) => p.id === profileId);
+  const confirmed = local ? fields.filter((f) => local[f] === stats[f]) : fields;
+  if (confirmed.length > 0) await clearPendingStats(profileId, confirmed);
+};
+
+/**
+ * Perfis vindos do servidor recebem por cima os valores locais dos campos que nao chegaram ao
+ * Supabase (sem isso o valor antigo do servidor apagaria os pontos ganhos offline). Devolve tambem
+ * o que precisa ser reenviado.
+ */
+const applyPendingStats = async (
+  serverProfiles: BroProfile[]
+): Promise<{ merged: BroProfile[]; toResend: Array<{ id: string; stats: ProfileStats }> }> => {
+  const pending = await getPendingStats();
+  if (Object.keys(pending).length === 0) return { merged: serverProfiles, toResend: [] };
+
+  const localProfiles = await LocalStorageService.getProfiles();
+  const toResend: Array<{ id: string; stats: ProfileStats }> = [];
+  const merged = serverProfiles.map((serverProfile) => {
+    const fields = pending[serverProfile.id];
+    const local = localProfiles.find((p) => p.id === serverProfile.id);
+    if (!fields?.length || !local) return serverProfile;
+    const stats: ProfileStats = {};
+    fields.forEach((f) => {
+      (stats as Record<string, unknown>)[f] = local[f];
+    });
+    toResend.push({ id: serverProfile.id, stats });
+    return { ...serverProfile, ...stats };
+  });
+  return { merged, toResend };
+};
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
@@ -104,7 +158,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             streak: Number(item.streak) || 0,
             last_workout_date: item.last_workout_date || undefined,
           }));
+          // Antes de sobrescrever o cache: mantem e reenvia o que ficou offline (issue #42)
+          const { merged, toResend } = await applyPendingStats(loadedProfiles);
+          loadedProfiles = merged;
           await LocalStorageService.saveProfiles(loadedProfiles);
+          // Sem await: abrir o app nao espera a rede
+          toResend.forEach(({ id, stats }) => void syncProfileStats(id, stats));
         } else {
           loadedProfiles = await LocalStorageService.getProfiles();
         }
@@ -292,7 +351,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setActiveProfile(updatedActive);
     await LocalStorageService.saveProfiles(updatedProfiles);
     // Sem await: finalizar o treino nao espera a rede (persistProfileStats nunca rejeita)
-    void persistProfileStats(updatedActive.id, patch);
+    void syncProfileStats(updatedActive.id, patch);
   };
 
   const addBroPoints = (amount: number) =>
