@@ -122,4 +122,14 @@ describe('ActiveWorkoutScreen - registro de série', () => {
       expect(logSet).toHaveBeenCalledWith('Supino reto', 82.5, 8);
     });
   });
+
+  it('aceita vírgula decimal na carga (teclado brasileiro) sem perder o ,5', async () => {
+    render(<ActiveWorkoutScreen onFinish={jest.fn()} />);
+    await waitFor(() => expect(getLastExerciseLog).toHaveBeenCalledWith('Supino reto'));
+
+    fireEvent.change(screen.getByDisplayValue('20'), { target: { value: '82,5' } });
+    fireEvent.click(screen.getByText('Concluir série'));
+
+    await waitFor(() => expect(logSet).toHaveBeenCalledWith('Supino reto', 82.5, 10));
+  });
 });

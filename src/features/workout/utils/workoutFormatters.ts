@@ -62,15 +62,37 @@ export function formatDuration(startedAtIso: string, nowMs?: number): string {
   return `${pad(minutes)}:${pad(seconds)}`;
 }
 
+/** Lê um número digitado aceitando vírgula ou ponto decimal ("82,5" e "82.5"). NaN se inválido. */
+export function parseDecimalInput(value: string): number {
+  const normalized = value.trim().replace(',', '.');
+  return normalized === '' ? NaN : parseFloat(normalized);
+}
+
+/** Valor para um campo de carga: vírgula decimal, até 2 casas, sem ",0" (82,5 · 100 · 101,25). */
+export function formatDecimalInput(value: number): string {
+  return String(Math.round(value * 100) / 100).replace('.', ',');
+}
+
 /**
- * Steps a weight input string by delta (kg), clamping to >= 0 and omitting trailing .0.
+ * Tamanho da fonte do campo numérico entre os botões − e +: diminui com o número de caracteres
+ * para "102,5" ou "101,25" caberem sem cortar no espaço de um celular.
+ */
+export function stepperFontSize(value: string): number {
+  const length = value.length;
+  // Medido com Barlow Semi Condensed: cabe em ~40px (campo de carga num celular de 360px).
+  if (length <= 3) return 28;
+  if (length === 4) return 22;
+  if (length === 5) return 18;
+  return 15;
+}
+
+/**
+ * Steps a weight input string by delta (kg), clamping to >= 0 and omitting trailing ,0.
  */
 export function stepWeightKg(current: string, delta: number): string {
-  const parsed = parseFloat(current);
+  const parsed = parseDecimalInput(current);
   const base = Number.isNaN(parsed) ? 0 : parsed;
-  const next = Math.max(0, base + delta);
-  const rounded = Math.round(next * 100) / 100;
-  return String(rounded);
+  return formatDecimalInput(Math.max(0, base + delta));
 }
 
 /**
