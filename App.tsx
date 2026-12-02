@@ -1,7 +1,7 @@
 import './global.css';
 import './src/shared/utils/iconInterop';
 import React, { useEffect, useState } from 'react';
-import { View, TouchableOpacity, StatusBar } from 'react-native';
+import { View, TouchableOpacity, StatusBar, Platform } from 'react-native';
 import { Text } from './src/shared/components/ui';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth, ProfileSelectScreen } from './src/features/auth';
@@ -94,7 +94,7 @@ export default function App() {
     return <View style={{ flex: 1, backgroundColor: '#020617' }} />;
   }
 
-  return (
+  const appContent = (
     <SafeAreaProvider style={{ flex: 1, backgroundColor: '#0A0D14' }}>
       <AuthProvider>
         <CommunityProvider>
@@ -108,4 +108,31 @@ export default function App() {
       </AuthProvider>
     </SafeAreaProvider>
   );
+
+  if (Platform.OS === 'web') {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: '#020617',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <View
+          style={{
+            width: '100%',
+            maxWidth: 430,
+            height: '100%',
+            maxHeight: 932,
+            overflow: 'hidden',
+          }}
+        >
+          {appContent}
+        </View>
+      </View>
+    );
+  }
+
+  return appContent;
 }

@@ -749,9 +749,9 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       expect(screen.getByText('2/2 séries')).toBeTruthy();
       expect(container.querySelector('[style*="width: 100%"]')).toBeTruthy();
       expect(screen.queryByText('Nenhuma série registrada ainda neste exercício.')).toBeNull();
-      expect(screen.getByText('#1')).toBeTruthy();
+      expect(screen.getByText('1')).toBeTruthy();
       expect(screen.getByTestId('set-row-log-1').textContent).toContain('70 kg10');
-      expect(screen.getByText('#2')).toBeTruthy();
+      expect(screen.getByText('2')).toBeTruthy();
       expect(screen.getByTestId('set-row-log-2').textContent).toContain('80 kg8');
       // Sem treino anterior salvo, a coluna "Anterior" mostra traço.
       expect(screen.getByTestId('set-row-previous-log-1').textContent).toBe('—');
