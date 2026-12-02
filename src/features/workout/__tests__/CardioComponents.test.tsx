@@ -116,6 +116,42 @@ describe('CardioLogModal', () => {
   });
 });
 
+describe('CardioLogModal - salvar uma única vez (issue #66)', () => {
+  const fill = () => {
+    fireEvent.click(screen.getByLabelText('Modalidade Elíptico'));
+    fireEvent.change(screen.getByLabelText('Tempo em min'), { target: { value: '20' } });
+  };
+
+  it('toques repetidos enquanto salva não duplicam o cardio', async () => {
+    let finish: (ok: boolean) => void = () => {};
+    const onSave = jest.fn(() => new Promise<boolean>((resolve) => { finish = resolve; }));
+    const onClose = jest.fn();
+    render(<CardioLogModal visible onSave={onSave} onClose={onClose} />);
+    fill();
+    const button = screen.getByText('Salvar cardio (+10 pts)');
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Salvando...')).toBeTruthy();
+    finish(true);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('se falhar, avisa e permite tentar de novo', async () => {
+    const onSave = jest.fn().mockResolvedValue(false);
+    const onClose = jest.fn();
+    render(<CardioLogModal visible onSave={onSave} onClose={onClose} />);
+    fill();
+    fireEvent.click(screen.getByText('Salvar cardio (+10 pts)'));
+
+    expect(await screen.findByText(/Não foi possível salvar o cardio/)).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Salvar cardio (+10 pts)'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+  });
+});
+
 describe('Cardio no treino ativo (issue #10)', () => {
   const logSet = jest.fn().mockResolvedValue(undefined);
   const logCardio = jest.fn().mockResolvedValue(true);
@@ -190,6 +226,7 @@ describe('Cardio no treino ativo (issue #10)', () => {
         duration_minutes: '20', avg_speed_kmh: '9', incline_percentage: '4',
       });
     });
+    expect(await screen.findByText('Cardio salvo. +10 pts')).toBeTruthy();
   });
 
   it('mostra o cardio já registrado no resumo do treino', () => {

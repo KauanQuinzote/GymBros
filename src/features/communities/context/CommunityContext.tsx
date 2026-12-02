@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../../auth/context/AuthContext';
 import { Community, CommunityMember } from '../types';
@@ -21,6 +21,10 @@ export interface CommunityContextType {
   joinCommunity: (inviteCode: string) => Promise<Community>;
   leaveCommunity: (communityId: string) => Promise<void>;
   refresh: () => Promise<void>;
+  /** true quando a última carga dos membros falhou. */
+  membersError: boolean;
+  /** Recarrega os membros da comunidade ativa e os perfis deles. */
+  refreshMembers: () => Promise<void>;
 }
 
 const CommunityContext = createContext<CommunityContextType>({} as CommunityContextType);
@@ -34,13 +38,16 @@ interface CommunityProviderProps {
 }
 
 export const CommunityProvider: React.FC<CommunityProviderProps> = ({ children, repository }) => {
-  const { activeProfile, setPresenceScope } = useAuth();
+  const { activeProfile, setPresenceScope, refreshProfiles } = useAuth();
   const repo = useMemo(() => repository ?? createCommunityRepository(), [repository]);
   const [communities, setCommunities] = useState<Community[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [members, setMembers] = useState<CommunityMember[]>([]);
   /** Comunidade a que `members` pertence; evita usar a lista de outra comunidade durante a troca. */
   const [membersOf, setMembersOf] = useState<string | null>(null);
+  const [membersError, setMembersError] = useState(false);
+  const activeIdRef = useRef<string | null>(null);
+  activeIdRef.current = activeId;
   const [isLoading, setIsLoading] = useState(true);
   const profileId = activeProfile?.id ?? null;
 
@@ -90,23 +97,28 @@ export const CommunityProvider: React.FC<CommunityProviderProps> = ({ children, 
     refresh();
   }, [refresh]);
 
+  const refreshMembers = useCallback(async () => {
+    if (!activeId) return;
+    setMembersError(false);
+    try {
+      const list = await repo.listMembers(activeId);
+      if (activeIdRef.current !== activeId) return;
+      setMembers(list.filter((m, i) => list.findIndex((o) => o.user_id === m.user_id) === i));
+      setMembersOf(activeId);
+    } catch (e) {
+      console.warn('Erro ao carregar membros:', e);
+      if (activeIdRef.current === activeId) setMembersError(true);
+      return;
+    }
+    // Quem entrou depois do login ainda não está nos perfis: sem isto aparece como "Bro desconhecido".
+    await refreshProfiles?.();
+  }, [activeId, repo, refreshProfiles]);
+
   useEffect(() => {
-    let cancelled = false;
     setMembers([]);
     setMembersOf(null);
-    if (!activeId) return;
-    repo
-      .listMembers(activeId)
-      .then((list) => {
-        if (cancelled) return;
-        setMembers(list);
-        setMembersOf(activeId);
-      })
-      .catch((e) => console.warn('Erro ao carregar membros:', e));
-    return () => {
-      cancelled = true;
-    };
-  }, [activeId, repo]);
+    void refreshMembers();
+  }, [refreshMembers]);
 
   useEffect(() => {
     setPresenceScope?.(activeId);
@@ -168,6 +180,8 @@ export const CommunityProvider: React.FC<CommunityProviderProps> = ({ children, 
         joinCommunity,
         leaveCommunity,
         refresh,
+        membersError,
+        refreshMembers,
       }}
     >
       {children}

@@ -6,12 +6,19 @@ import { useAuth } from '../../auth/context/AuthContext';
 import { useCommunity } from '../context/CommunityContext';
 
 export const CommunityMembersList: React.FC = () => {
-  const { members } = useCommunity();
+  const { members, isScopeReady, membersError } = useCommunity();
   const { profiles } = useAuth();
 
   return (
     <View className="gap-2">
       <Text className="text-slate-400 text-xs font-bold">Membros ({members.length})</Text>
+      {members.length === 0 && (
+        <Text className="text-slate-400 text-sm">
+          {membersError
+            ? 'Não foi possível carregar os membros.'
+            : isScopeReady ? 'Esta comunidade ainda não tem membros.' : 'Carregando membros...'}
+        </Text>
+      )}
       {members.map((member) => {
         const profile = profiles.find((p) => p.id === member.user_id);
         return (

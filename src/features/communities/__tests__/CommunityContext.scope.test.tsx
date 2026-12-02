@@ -68,4 +68,54 @@ describe('CommunityContext - escopo de membros', () => {
     await waitFor(() => expect(result.current.memberIds.has('only-in-b')).toBe(true));
     expect(result.current.memberIds.has('only-in-a')).toBe(false);
   });
+
+  describe('atualização de membros (issue #66)', () => {
+    const refreshProfiles = jest.fn().mockResolvedValue(undefined);
+    beforeEach(() => {
+      (useAuth as jest.Mock).mockReturnValue({ activeProfile: { id: 'me' }, setPresenceScope, refreshProfiles });
+    });
+
+    it('ao entrar em uma comunidade recarrega os perfis dos membros', async () => {
+      const repo = new InMemoryCommunityRepository();
+      const other = await repo.create({ name: 'Bros do Ferro', created_by: 'bro-2' });
+      const { result } = renderWith(repo);
+      await waitFor(() => expect(result.current.isScopeReady).toBe(true));
+      expect(refreshProfiles).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await result.current.joinCommunity(other.invite_code);
+      });
+
+      await waitFor(() => expect(result.current.memberIds.has('bro-2')).toBe(true));
+      expect(refreshProfiles).toHaveBeenCalledTimes(1);
+      expect(result.current.communities).toHaveLength(1);
+    });
+
+    it('refreshMembers mostra quem entrou depois', async () => {
+      const repo = new InMemoryCommunityRepository();
+      const c = await repo.create({ name: 'Bros do Ferro', created_by: 'me' });
+      const { result } = renderWith(repo);
+      await waitFor(() => expect(result.current.isScopeReady).toBe(true));
+      await repo.join({ invite_code: c.invite_code, user_id: 'bro-novo' });
+
+      await act(() => result.current.refreshMembers());
+
+      expect(result.current.memberIds.has('bro-novo')).toBe(true);
+    });
+
+    it('não repete membros e sinaliza falha ao carregar', async () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const repo = new InMemoryCommunityRepository();
+      const c = await repo.create({ name: 'Bros do Ferro', created_by: 'me' });
+      const row = { community_id: c.id, user_id: 'me', role: 'admin' as const, joined_at: c.created_at };
+      const list = jest.spyOn(repo, 'listMembers').mockResolvedValue([row, row]);
+      const { result } = renderWith(repo);
+      await waitFor(() => expect(result.current.members).toHaveLength(1));
+
+      list.mockRejectedValue(new Error('rede'));
+      await act(() => result.current.refreshMembers());
+      expect(result.current.membersError).toBe(true);
+      warn.mockRestore();
+    });
+  });
 });

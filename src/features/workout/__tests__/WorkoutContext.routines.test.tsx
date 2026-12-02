@@ -83,6 +83,7 @@ describe('WorkoutContext - criaÃ§Ã£o de ficha', () => {
       addBroPoints: jest.fn().mockResolvedValue(undefined),
       incrementStreak: jest.fn().mockResolvedValue(undefined),
       loadProfiles: jest.fn().mockResolvedValue(undefined),
+      refreshProfiles: jest.fn().mockResolvedValue(undefined),
       trackPresenceStatus: jest.fn().mockResolvedValue(undefined),
       authUserId: null,
       signInWithEmail: jest.fn().mockResolvedValue(undefined),
