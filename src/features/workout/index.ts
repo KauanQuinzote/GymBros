@@ -12,6 +12,8 @@ export * from './services/cardioService';
 export * from './services/workoutCalculator';
 export * from './domain/analytics';
 export * from './services/workoutAnalyticsRepository';
+export * from './domain/comparison';
+export * from './services/comparisonStatsRepository';
 
 // Hooks
 export * from './hooks/useActiveWorkoutSession';

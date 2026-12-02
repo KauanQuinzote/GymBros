@@ -122,9 +122,9 @@ describe('DashboardScreen (issue #13)', () => {
     render(<DashboardScreen now={NOW} />);
 
     expect(await screen.findByLabelText(/Treinos: 2/)).toBeTruthy();
-    fireEvent.click(within(screen.getByRole('tablist')).getByText('1M'));
+    fireEvent.click(within(screen.getByRole('tablist', { name: 'Período' })).getByText('1M'));
     expect(screen.getByLabelText(/Treinos: 1, \+?/)).toBeTruthy();
-    fireEvent.click(within(screen.getByRole('tablist')).getByText('Tudo'));
+    fireEvent.click(within(screen.getByRole('tablist', { name: 'Período' })).getByText('Tudo'));
     expect(screen.getByLabelText('Treinos: 3')).toBeTruthy();
   });
 });
