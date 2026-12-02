@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymBros, o pitch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* IDEA   a apresentação é um treino: cada cena é uma série. Parte 1 mostra o app rodando; parte 2 abre o capô.
+   COLOUR slate #020617, azul #3B82F6, laranja da sequência #F97316, âmbar dos pontos #FBBF24, verde #34D399
+   TYPE   Barlow Semi Condensed (títulos, números) + Inter (texto), a tipografia do próprio app
+   RULE   uma animação por cena; texto curto à esquerda, o app à direita */
+:root{color-scheme:dark;--bg:#020617;--card:#0F172A;--line:#1E293B;--line2:#334155;--ink:#F8FAFC;--mute:#94A3B8;--dim:#64748B;--blue:#3B82F6;--blue2:#60A5FA;--orange:#F97316;--orange2:#FB923C;--amber:#FBBF24;--green:#34D399}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink)}
+body{font:17px/1.55 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+.num,h1,h2{font-family:"Barlow Semi Condensed","Arial Narrow",sans-serif;font-weight:600;letter-spacing:-.01em}
+h1{font-size:clamp(44px,min(7vw,11vh),104px);line-height:.95}
+h2{font-size:clamp(32px,min(4.8vw,7.5vh),64px);line-height:1}
+.lede{font-size:clamp(17px,1.5vw,20px);color:var(--mute);max-width:40ch;margin-top:18px;text-wrap:pretty}
+.lede b{color:var(--ink);font-weight:600}
+.stage{position:fixed;top:0;left:0;right:0;bottom:78px;overflow:hidden}
+.scene{position:absolute;inset:0;display:grid;padding:clamp(20px,5vh,64px) max(6vw,20px) clamp(28px,5vh,56px);visibility:hidden;pointer-events:none;overflow:hidden}
+.scene.on{visibility:visible;pointer-events:auto}
+.scene.off{visibility:visible;animation:out .55s cubic-bezier(.7,0,.3,1) forwards}
+@keyframes out{to{opacity:0;transform:translateY(-4vh) scale(.98);filter:blur(4px)}}
+.on .in{animation:rise .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * 1ms)}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:center;max-width:1200px;width:100%;margin:auto}
+.solo{max-width:1120px;width:100%;margin:auto}
+.part{font:600 15px Inter,sans-serif;color:var(--blue2);margin-bottom:14px}
+/* HUD */
+.hud{position:fixed;left:0;right:0;bottom:0;height:78px;background:var(--card);border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 max(4vw,14px);z-index:5}
+.hud button{font:600 16px "Barlow Semi Condensed",sans-serif;color:var(--ink);background:var(--line);border:0;border-radius:12px;min-width:52px;height:46px;cursor:pointer}
+.hud button.go{background:var(--blue);padding:0 18px;display:flex;align-items:center;gap:10px;font:600 15px Inter,sans-serif}
+.hud button.go b{font:600 15px "Barlow Semi Condensed",sans-serif;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:8px}
+.hud button:focus-visible{outline:2px solid var(--blue2);outline-offset:3px}
+.hud button:disabled{opacity:.35;cursor:default}
+.meter{flex:1;display:grid;gap:6px}
+.meter p{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mute)}
+.meter p span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:10px}
+.meter p span:last-child{white-space:nowrap;font:600 20px "Barlow Semi Condensed",sans-serif;color:var(--ink)}
+.track{height:4px;background:var(--line);border-radius:9px;overflow:hidden;position:relative}
+.track i{display:block;height:100%;width:0;background:var(--blue);border-radius:9px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+/* avatar */
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 13px "Barlow Semi Condensed",sans-serif;flex:none}
+.kd{background:#7C2D12;color:#FED7AA}.jm{background:#064E3B;color:#A7F3D0}.ac{background:#4C1D95;color:#DDD6FE}.al{background:#831843;color:#FBCFE8}.ds{background:#1E3A8A;color:#BFDBFE}
+/* abertura */
+.brand{display:flex;align-items:center;gap:10px;font:600 20px "Barlow Semi Condensed",sans-serif;color:var(--mute);margin-bottom:22px}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--blue);display:grid;place-items:center;font-style:normal;color:#fff;font-size:17px}
+.evo{display:grid;gap:clamp(18px,3vh,32px);justify-items:center;width:100%}
+.evo svg{width:clamp(280px,38vw,540px);max-width:100%;height:auto;overflow:visible}
+.evo-stats{display:flex;gap:clamp(28px,5vw,64px)}
+.plate{transition:transform .75s cubic-bezier(.2,.9,.25,1.05),opacity .4s}
+.barbell{transition:transform .25s ease}
+.evo-stats div{display:grid}
+.evo-stats span{font-size:14px;color:var(--mute)}
+.evo-stats .num{font-size:clamp(40px,4.4vw,60px);line-height:1}
+/* problema */
+.chat{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;display:grid;gap:8px;max-width:440px;width:100%;justify-self:center}
+.chat-h{display:flex;gap:10px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.chat-h b{font-size:15px}.chat-h span{font-size:12.5px;color:var(--dim);display:block}
+.chat-h .grp{width:36px;height:36px;border-radius:50%;background:var(--line2);display:grid;place-items:center;font:600 14px "Barlow Semi Condensed",sans-serif}
+.msg{display:flex;gap:8px;align-items:flex-end;font-size:14.5px}
+.msg p{background:var(--line);padding:8px 12px;border-radius:14px 14px 14px 4px;max-width:80%}
+.msg .av{width:24px;height:24px;font-size:11px}
+.msg.me{flex-direction:row-reverse}.msg.me p{background:#1D4ED8;border-radius:14px 14px 4px 14px}
+.daysep{font-size:12px;color:var(--dim);text-align:center;margin:6px 0 2px}
+.on .chat .msg,.on .chat .daysep{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k) * 520ms + 400ms)}
+.on .chat .cool{animation:rise .5s both,cool 1s forwards;animation-delay:calc(var(--k) * 520ms + 400ms),calc(var(--k) * 520ms + 1400ms)}
+@keyframes cool{to{opacity:.45}}
+.silence{font-size:13px;color:var(--dim);text-align:center;padding:14px 0 4px;border-top:1px dashed var(--line2);margin-top:6px}
+/* diferencial */
+.merge{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(14px,3vw,40px);align-items:center;margin-top:34px}
+.col h3{font:600 14px Inter,sans-serif;color:var(--mute);margin-bottom:10px}
+.col ul{list-style:none;padding:0;display:grid}
+.col li{padding:11px 0;border-top:1px solid var(--line);font-size:clamp(15px,1.4vw,18px);font-weight:500}
+.col.l{text-align:right}
+.on .col.l li{animation:fromL .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k) * 110ms + 500ms)}
+.on .col.r li{animation:fromR .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k) * 110ms + 500ms)}
+@keyframes fromL{from{opacity:0;transform:translateX(-50px)}}
+@keyframes fromR{from{opacity:0;transform:translateX(50px)}}
+.core{width:clamp(120px,13vw,170px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(59,130,246,.25),rgba(59,130,246,.04) 70%);border:1px solid rgba(59,130,246,.5);position:relative}
+.core b{font:600 clamp(22px,2.4vw,30px) "Barlow Semi Condensed",sans-serif}
+.on .core{animation:pop .7s cubic-bezier(.3,1.5,.5,1) both;animation-delay:1.3s}
+@keyframes pop{from{transform:scale(0)}}
+.fence{margin-top:30px;font-size:clamp(16px,1.5vw,19px);color:var(--mute);text-align:center}
+.fence s{color:var(--dim);text-decoration-color:#475569}
+.fence b{color:var(--ink);font-weight:600}
+/* pontos das features */
+.points{list-style:none;padding:0;margin-top:26px;display:grid;gap:12px}
+.points li{display:flex;gap:14px;align-items:baseline;font-size:clamp(16px,1.4vw,18px);color:#CBD5E1}
+.points li::before{content:"";flex:none;width:14px;height:2px;background:var(--blue);transform:translateY(-5px)}
+.on .points li{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k) * 110ms + 400ms)}
+/* celular */
+.phone{width:min(310px,78vw);aspect-ratio:9/18.5;border-radius:44px;background:#000;padding:12px;box-shadow:0 0 0 1px var(--line2),0 40px 80px -30px rgba(59,130,246,.35);justify-self:center;position:relative}
+.phone.buzz{animation:buzz .08s 6 alternate}
+@keyframes buzz{from{transform:translateX(-3px) rotate(-.6deg)}to{transform:translateX(3px) rotate(.6deg)}}
+.screen{position:absolute;inset:12px;border-radius:34px;background:var(--bg);overflow:hidden}
+.pane{position:absolute;inset:0;padding:44px 16px 16px;display:grid;align-content:start;gap:10px;opacity:0;transform:translateX(30px);transition:opacity .5s,transform .5s}
+.pane.show{opacity:1;transform:none}
+.banner{position:absolute;left:10px;right:10px;top:10px;z-index:3;background:rgba(30,41,59,.92);backdrop-filter:blur(8px);border-radius:18px;padding:10px 12px;display:flex;gap:10px;align-items:center;font-size:12.5px;line-height:1.35;transform:translateY(-120%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.banner.in-b{transform:none}
+.banner small{display:block;color:var(--mute);font-size:11px}
+.mini-lbl{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.mini-title{font:700 21px Inter,sans-serif;letter-spacing:-.02em}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.mrow{display:grid;grid-template-columns:22px 1fr 1.1fr 18px;white-space:nowrap;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font:600 16px "Barlow Semi Condensed",sans-serif}
+.mrow:last-child{border:0}
+.mrow.mhead{font:600 11px Inter,sans-serif;color:var(--mute)}
+.mbtn{background:var(--blue);border-radius:14px;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font:600 14px Inter,sans-serif;transition:transform .15s,background .3s}
+.mbtn.ghost{background:var(--line)}
+.mbtn.press{transform:scale(.95);background:#2563EB}
+.mbtn b{font:600 14px "Barlow Semi Condensed",sans-serif;background:rgba(255,255,255,.18);padding:1px 7px;border-radius:7px}
+.lead{display:flex;align-items:center;gap:10px;padding:9px 12px;font-size:14px;font-weight:600;position:absolute;left:0;right:0;height:46px;transition:top .6s cubic-bezier(.2,.8,.2,1),background .4s}
+.lead .r{font:600 16px "Barlow Semi Condensed",sans-serif;color:var(--dim);width:14px}
+.lead .p{margin-left:auto;font:600 17px "Barlow Semi Condensed",sans-serif}
+.board{position:relative;height:230px;padding:0}
+.tag{display:inline-block;font:600 11px Inter,sans-serif;padding:2px 7px;border-radius:6px}
+.toast{background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:10px 12px;font-size:12.5px;display:flex;gap:10px;align-items:center;transition:opacity .4s,transform .4s}
+.toast.hide{opacity:0;transform:translateY(-14px)}
+.pill{display:inline-flex;white-space:nowrap;gap:6px;align-items:center;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;transition:all .4s}
+.reveal{transition:opacity .45s,transform .45s}
+.reveal.hide{opacity:0;transform:translateY(10px)}
+.code{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.code span{height:40px;border-radius:10px;background:var(--card);border:1px solid var(--line2);display:grid;place-items:center;font:600 20px "Barlow Semi Condensed",sans-serif}
+.code span.f{border-color:var(--blue)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--line);color:var(--mute);transition:all .3s}
+.chips span.a{background:var(--blue);color:#fff}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.kpis span{display:block;font-size:10px;color:var(--mute);font-weight:600}
+.kpis b{font:600 20px "Barlow Semi Condensed",sans-serif}
+.chart path.ln{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:400;stroke-dashoffset:400;transition:stroke-dashoffset 1.4s cubic-bezier(.4,0,.2,1),d .8s}
+.chart path.ln.draw{stroke-dashoffset:0}
+.bars{display:flex;gap:4px;align-items:flex-end;height:46px}
+.bars i{flex:1;background:var(--orange);border-radius:3px;height:4%;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.story{display:grid;justify-items:center;gap:6px;font-size:11px;color:var(--mute)}
+.story .av{width:52px;height:52px;font-size:18px;transition:box-shadow .4s,opacity .4s}
+.story.live .av{box-shadow:0 0 0 2px #020617,0 0 0 4px #34D399}
+.story.off .av{opacity:.35}
+.who{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.who:last-child{border:0}
+.mus div{display:grid;grid-template-columns:62px 1fr 26px;gap:8px;align-items:center;font-size:12px;color:var(--mute)}
+.mus i{display:block;height:8px;border-radius:9px;background:var(--blue);width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.mus b{font:600 15px "Barlow Semi Condensed",sans-serif;color:var(--ink);text-align:right}
+.recs div{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.recs div:first-child{border:0}
+.recs b{font:600 17px "Barlow Semi Condensed",sans-serif}
+.recs small{display:block;color:var(--dim);font-size:11px}
+.who .dot{width:8px;height:8px;border-radius:50%;background:var(--green);margin-left:auto;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 1.6s infinite}
+@keyframes pulse{to{box-shadow:0 0 0 8px rgba(52,211,153,0)}}
+.who small{display:block;color:var(--dim);font-size:11.5px}
+/* divisória de parte */
+.divider{text-align:left;max-width:1000px}
+.divider h1{font-size:clamp(60px,10vw,150px)}
+.divider .lede{max-width:46ch}
+.on .divider .rule{animation:grow 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:.3s}
+.divider .rule{height:3px;background:var(--blue);width:120px;margin:28px 0 0;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}}
+/* arquitetura (diagrama sem cards) */
+.layers{position:relative;display:grid;gap:0;padding-left:34px}
+.layers .spine{position:absolute;left:8px;top:14px;bottom:14px;width:2px;background:var(--line2);transform-origin:top}
+.on .layers .spine{animation:growY 1.6s cubic-bezier(.4,0,.2,1) both;animation-delay:.3s}
+@keyframes growY{from{transform:scaleY(0)}}
+.lay{position:relative;padding:18px 0;border-bottom:1px solid var(--line)}
+.lay:last-child{border:0}
+.lay::before{content:"";position:absolute;left:-31px;top:24px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--blue)}
+.on .lay{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k) * 350ms + 400ms)}
+.lay h3{font:600 clamp(22px,2.2vw,28px) "Barlow Semi Condensed",sans-serif;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.lay h3 span{font:500 14px Inter,sans-serif;color:var(--dim)}
+.lay p{color:var(--mute);font-size:15px;margin-top:4px}
+.modrow{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font:600 clamp(16px,1.5vw,19px) "Barlow Semi Condensed",sans-serif;color:var(--blue2)}
+/* engenharia */
+.big4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,3vw,40px);margin-top:40px}
+.big4 div{border-top:2px solid var(--line2);padding-top:16px}
+.on .big4 div{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k) * 140ms + 300ms)}
+.big4 .num{font-size:clamp(52px,6.4vw,92px);line-height:.9;display:block}
+.big4 p{color:var(--mute);font-size:15.5px;margin-top:10px;max-width:22ch}
+.big4 p b{color:var(--ink);font-weight:600}
+.alsos{margin-top:36px;color:var(--mute);font-size:clamp(15px,1.4vw,18px);max-width:70ch}
+.alsos b{color:var(--ink);font-weight:600}
+/* time */
+.crew{margin-top:30px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(14px,2vw,28px)}
+.mate{border-top:2px solid var(--line2);padding-top:18px}
+.mate .av{width:46px;height:46px;font-size:17px}
+.mate h3{font:600 clamp(20px,1.8vw,24px)/1.05 "Barlow Semi Condensed",sans-serif;margin:12px 0 8px;min-height:2.1em}
+.mate ul{list-style:none;padding:0}
+.mate li{font-size:14.5px;line-height:1.4;color:var(--mute);padding:8px 0;border-top:1px solid var(--line)}
+.on .mate{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k) * 160ms + 300ms)}
+.ideas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,3vw,40px);margin-top:34px}
+.ideas h3{font:600 clamp(18px,1.6vw,21px)/1.15 "Barlow Semi Condensed",sans-serif;color:var(--blue2);margin-bottom:6px}
+.ideas p{color:var(--mute);font-size:15px;line-height:1.45}
+.ideas b{color:var(--ink);font-weight:600}
+.on .ideas div{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k) * 140ms + 900ms)}
+.flowtabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.flowtabs button{font:600 14px Inter,sans-serif;color:var(--mute);background:transparent;border:1px solid var(--line2);border-radius:999px;padding:7px 14px;cursor:pointer;transition:all .3s}
+.flowtabs button.a{background:var(--blue);border-color:var(--blue);color:#fff}
+.flowtabs button:focus-visible{outline:2px solid var(--blue2);outline-offset:3px}
+svg.arch{width:100%;height:auto;margin-top:18px;max-height:56vh}
+.arch .col{fill:none;stroke:#1E293B;stroke-width:1.5}
+.arch .ct{fill:#F8FAFC;font:600 22px "Barlow Semi Condensed",sans-serif}
+.arch .cs{fill:#64748B;font:500 13px Inter,sans-serif}
+.arch .nd rect{fill:#0F172A;stroke:#1E293B;stroke-width:1.5;transition:fill .3s,stroke .3s}
+.arch .nd.hot rect{fill:rgba(59,130,246,.18);stroke:#3B82F6}
+.arch .nd text.l{fill:#F8FAFC;font:600 17px Inter,sans-serif}
+.arch .nd text.s{fill:#94A3B8;font:500 12.5px Inter,sans-serif}
+.arch .row text{fill:#CBD5E1;font:500 15px Inter,sans-serif;transition:fill .3s}
+.arch .row rect{fill:transparent;transition:fill .3s}
+.arch .row.hot rect{fill:rgba(59,130,246,.18)}
+.arch .row.hot text{fill:#fff}
+.arch .wire{stroke:#1E293B;stroke-width:2;fill:none}
+.arch .trail{stroke:#3B82F6;stroke-width:2.5;fill:none;opacity:.55}
+.flowcap{margin-top:10px;font-size:clamp(15px,1.4vw,18px);color:var(--mute);min-height:2.9em;max-width:80ch}
+.flowcap b{color:var(--ink);font-weight:600}
+/* fechamento */
+.center{text-align:center}
+.center .lede{margin-inline:auto}
+.faces{display:flex;justify-content:center;margin-top:34px}
+.faces .av{width:52px;height:52px;font-size:19px;margin-left:-10px;border:3px solid var(--bg)}
+.on .faces .av{animation:pop .6s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--k) * 120ms + 700ms)}
+.thanks{margin-top:16px;color:var(--mute);font-size:18px}
+@media(max-width:860px){
+ .wrap{grid-template-columns:minmax(0,1fr);gap:24px;align-content:start}
+ .wrap>div:first-child{display:contents}
+ .wrap .phone,.wrap .layers{order:2}
+ .wrap .points{order:3}
+ .wrap .points{display:none}
+ .phone{width:min(260px,68vw)}
+ .mrow{font-size:14px}
+ .merge{grid-template-columns:1fr 1fr;gap:14px}
+ .col.l{text-align:left}
+ .core{grid-column:1 / -1;justify-self:center;order:-1}
+ .col li{font-size:14px;padding:8px 0}
+ .big4{grid-template-columns:1fr 1fr}
+ .ideas{grid-template-columns:1fr 1fr}
+ .hud button.go span{display:none}
+}
+@media(max-width:860px){.crew{grid-template-columns:1fr;gap:0;margin-top:18px}.mate{display:grid;grid-template-columns:40px 1fr;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}.mate .av{width:40px;height:40px;font-size:15px;grid-row:span 2}.mate h3{min-height:0;margin:0;font-size:20px}.mate ul li{display:inline;border:0;padding:0;font-size:13.5px}.mate li:not(:last-child)::after{content:"; "}}
+@media(max-height:760px){.lede{margin-top:12px}.points{margin-top:16px;gap:8px}.big4{margin-top:24px}.alsos{margin-top:22px}.lay{padding:12px 0}.mate ul li{padding:5px 0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage" aria-live="polite">
+
+<!-- PARTE 1: O APP -->
+
+<section class="scene" data-name="O app: abertura" data-demo="evo">
+ <div class="wrap">
+  <div>
+   <p class="brand in"><i>G</i>GymBros</p>
+   <h1 class="in" style="--d:100">Constância é um esporte de equipe.</h1>
+   <p class="lede in" style="--d:300">Conheça o GymBros: <b>o app de treino em que o seu grupo de amigos acompanha, pontua e cobra cada série</b>.</p>
+  </div>
+  <div class="evo in" style="--d:450" aria-hidden="true">
+   <svg viewBox="0 0 520 210" id="bb"></svg>
+   <div class="evo-stats">
+    <div><span>Semana</span><b class="num" id="eWk" style="color:var(--blue2)">1</b></div>
+    <div><span>Carga no supino</span><b class="num" id="eKg">20 kg</b></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="scene" data-name="O app: o problema">
+ <div class="wrap">
+  <div>
+   <h2 class="in">Todo grupo da academia começa no "bora". Três semanas depois, vira silêncio.</h2>
+   <p class="lede in" style="--d:200">Ninguém vê quem foi, quem faltou ou quem evoluiu. Sem ver, ninguém cobra. E quem falta vai sumindo sem ninguém perceber.</p>
+  </div>
+  <div class="chat in" style="--d:250" aria-label="Exemplo de grupo de mensagens esfriando">
+   <div class="chat-h"><span class="grp">BA</span><div><b>Bros da academia</b><span>5 participantes</span></div></div>
+   <p class="daysep" style="--k:0">Segunda</p>
+   <div class="msg" style="--k:1"><span class="av kd">KD</span><p>bora 6h amanhã? treino de peito</p></div>
+   <div class="msg" style="--k:2"><span class="av jm">JM</span><p>bora!!</p></div>
+   <div class="msg me" style="--k:3"><span class="av ds">DS</span><p>tô dentro</p></div>
+   <p class="daysep" style="--k:4">Quarta</p>
+   <div class="msg cool" style="--k:5"><span class="av jm">JM</span><p>hoje não vai dar</p></div>
+   <div class="msg me cool" style="--k:6"><span class="av ds">DS</span><p>semana que vem eu volto</p></div>
+   <p class="silence daysep" style="--k:8">Nenhuma mensagem há 19 dias</p>
+  </div>
+ </div>
+</section>
+
+<section class="scene" data-name="O app: o diferencial">
+ <div class="solo">
+  <h2 class="in" style="max-width:20ch">Apps de treino só anotam. O GymBros faz o seu grupo ver.</h2>
+  <p class="lede in" style="--d:150;max-width:58ch">Ele junta duas coisas que hoje vivem separadas: <b>um diário de treino completo</b> e <b>a pressão de quem você conhece, em tempo real</b>.</p>
+  <div class="merge">
+   <div class="col l"><h3>Diário de treino</h3><ul>
+    <li style="--k:0">Fichas, séries e cargas</li><li style="--k:1">O treino anterior ao lado</li><li style="--k:2">Drop-set, bi-set e cardio</li><li style="--k:3">Evolução e recordes</li></ul></div>
+   <div class="core"><b>GymBros</b></div>
+   <div class="col r"><h3>O seu grupo</h3><ul>
+    <li style="--k:0">Quem está treinando agora</li><li style="--k:1">Placar de Bro Points</li><li style="--k:2">Sequência de dias</li><li style="--k:3">Provocações e áudios</li></ul></div>
+  </div>
+  <p class="fence in" style="--d:1500">Não é <s>rede social aberta</s> nem <s>mais uma planilha</s>. É <b>o seu grupo, fechado por convite, vendo cada série</b>.</p>
+ </div>
+</section>
+
+<section class="scene" data-name="O app: registrar o treino" data-demo="log">
+ <div class="wrap">
+  <div>
+   <h2 class="in">Registrar uma série leva dois toques.</h2>
+   <p class="lede in" style="--d:150">Você abre a ficha do dia, vê o que fez da última vez e só anota se bateu ou passou.</p>
+   <ul class="points">
+    <li style="--k:0">Fichas montadas por você, com seus exercícios</li>
+    <li style="--k:1">O treino anterior ao lado de cada série</li>
+    <li style="--k:2">Descanso que avisa com som e vibração</li>
+   </ul>
+  </div>
+  <div class="phone in lg-phone" style="--d:300" aria-hidden="true"><div class="screen">
+   <div class="banner lg-banner"><span class="av" style="background:var(--blue);color:#fff">G</span><span><b>Descanso acabou</b><small>Supino reto, série 4 de 4</small></span></div>
+   <div class="pane">
+    <span class="mini-lbl">Treino de peito</span><span class="mini-title">Supino reto</span>
+    <div class="mcard">
+     <div class="mrow mhead"><span>#</span><span>Anterior</span><span>kg × reps</span><span></span></div>
+     <div class="mrow"><span style="color:#3B82F6">1</span><span style="color:#64748B">80 × 10</span><span>82,5 × 10</span><span style="color:#34D399">✓</span></div>
+     <div class="mrow"><span style="color:#3B82F6">2</span><span style="color:#64748B">80 × 9</span><span>82,5 × 8</span><span style="color:#34D399">✓</span></div>
+     <div class="mrow"><span style="color:#3B82F6">3</span><span style="color:#64748B">80 × 8</span><span class="lg-set" style="color:#64748B">—</span><span class="lg-ok"></span></div>
+    </div>
+    <div class="mbtn lg-btn">Concluir série <b>+10</b></div>
+   </div>
+   <div class="pane">
+    <span class="mini-lbl">Descanso</span>
+    <svg viewBox="0 0 200 200" style="width:80%;justify-self:center;margin-top:10px">
+     <circle cx="100" cy="100" r="84" fill="none" stroke="#1E293B" stroke-width="12"/>
+     <circle class="lg-ring" cx="100" cy="100" r="84" fill="none" stroke="#3B82F6" stroke-width="12" stroke-linecap="round" stroke-dasharray="528" stroke-dashoffset="0" transform="rotate(-90 100 100)" style="transition:stroke-dashoffset .9s linear,stroke .3s"/>
+     <text class="lg-t" x="100" y="114" text-anchor="middle" fill="#F8FAFC" style="font:600 46px 'Barlow Semi Condensed',sans-serif">00:05</text>
+    </svg>
+    <div style="display:flex;gap:8px"><div class="mbtn ghost" style="flex:1">−15 s</div><div class="mbtn ghost" style="flex:1">+15 s</div></div>
+    <p style="text-align:center;color:var(--mute);font-size:13px">Próxima: série 4 de 4</p>
+   </div>
+  </div></div>
+ </div>
+</section>
+
+<section class="scene" data-name="O app: treino avançado" data-demo="adv">
+ <div class="wrap">
+  <div>
+   <h2 class="in">Feito para quem treina sério.</h2>
+   <p class="lede in" style="--d:150">As técnicas de academia entram como tipo de série, cada uma com o seu cálculo de volume e de pontos.</p>
+   <ul class="points">
+    <li style="--k:0">Aquecimento, feeder, drop-set e bi-set</li>
+    <li style="--k:1">Cardio por modalidade: esteira, bicicleta, elíptico, escada e corrida</li>
+    <li style="--k:2">Métricas certas para cada uma: tempo, distância, velocidade, inclinação</li>
+   </ul>
+  </div>
+  <div class="phone in" style="--d:300" aria-hidden="true"><div class="screen">
+   <div class="pane">
+    <span class="mini-lbl">Treino de peito</span><span class="mini-title">Supino reto</span>
+    <div class="mcard" style="padding:6px 12px">
+     <div class="mrow reveal hide ad-r"><span><span class="tag" style="background:rgba(251,191,36,.15);color:#FBBF24">A</span></span><span style="color:#94A3B8;font:500 12px Inter">Aquecimento</span><span>40 × 12</span><span style="color:#34D399">✓</span></div>
+     <div class="mrow reveal hide ad-r"><span style="color:#3B82F6">1</span><span style="color:#64748B">80 × 10</span><span>82,5 × 10</span><span style="color:#34D399">✓</span></div>
+     <div class="mrow reveal hide ad-r"><span><span class="tag" style="background:rgba(249,115,22,.15);color:#FB923C">D</span></span><span style="color:#94A3B8;font:500 12px Inter">Drop-set</span><span>82,5 × 8</span><span style="color:#34D399">✓</span></div>
+     <div class="mrow reveal hide ad-r" style="padding-left:14px"><span></span><span style="color:#94A3B8;font:500 12px Inter">Drop 1</span><span>60 × 7</span><span style="color:#34D399">✓</span></div>
+     <div class="mrow reveal hide ad-r" style="padding-left:14px"><span></span><span style="color:#94A3B8;font:500 12px Inter">Drop 2</span><span>40 × 9</span><span style="color:#34D399">✓</span></div>
+    </div>
+    <div class="toast hide ad-bi" style="border-color:rgba(59,130,246,.5)"><span class="tag" style="background:rgba(59,130,246,.18);color:#60A5FA">Bi-set</span><span>Bi-set com Crucifixo: alterne sem descanso</span></div>
+   </div>
+   <div class="pane">
+    <span class="mini-lbl">Cardio</span><span class="mini-title">Esteira</span>
+    <div class="chips"><span class="a">Esteira</span><span>Bicicleta Ergométrica</span><span>Elíptico</span><span>Simulador de Escada</span><span>Corrida Externa</span></div>
+    <div class="kpis" style="grid-template-columns:1fr 1fr">
+     <div><span>Tempo</span><b class="ad-time">00:00</b></div>
+     <div><span>Distância</span><b class="ad-dist">0,00 km</b></div>
+     <div><span>Velocidade</span><b>9,5 km/h</b></div>
+     <div><span>Inclinação</span><b>2%</b></div>
+    </div>
+    <div class="mcard" style="display:flex;justify-content:space-between;align-items:baseline"><span class="mini-lbl">Calorias</span><b class="num ad-kcal" style="font-size:26px;color:#FB923C">0 kcal</b></div>
+   </div>
+  </div></div>
+ </div>
+</section>
+
+<section class="scene" data-name="O app: ao vivo" data-demo="live">
+ <div class="wrap">
+  <div>
+   <h2 class="in">Você sabe quem está na academia agora.</h2>
+   <p class="lede in" style="--d:150">Quando alguém começa a treinar, o grupo inteiro fica sabendo. Ver o amigo lá é o empurrão que falta para levantar do sofá.</p>
+   <ul class="points">
+    <li style="--k:0">Presença em tempo real, no formato de stories</li>
+    <li style="--k:1">Aviso no celular quando um amigo começa o treino</li>
+   </ul>
+  </div>
+  <div class="phone in" style="--d:300" aria-hidden="true"><div class="screen">
+   <div class="banner lv-banner"><span class="av ac">AC</span><span><b>Anna começou a treinar</b><small>Treino de pernas</small></span></div>
+   <div class="pane show">
+    <span class="mini-title">Bros da UNIFESP</span>
+    <div style="display:flex;justify-content:space-between;margin-top:6px">
+     <div class="story live"><span class="av kd">KD</span>Kauan</div>
+     <div class="story live"><span class="av jm">JM</span>João</div>
+     <div class="story off lv-ac"><span class="av ac">AC</span>Anna</div>
+     <div class="story off"><span class="av al">AL</span>Ana Luisa</div>
+    </div>
+    <span class="mini-lbl" style="margin-top:12px">Treinando agora · <b class="lv-n" style="color:#34D399">2</b></span>
+    <div class="mcard" style="padding:2px 12px">
+     <div class="who"><span class="av kd">KD</span><span>Kauan<small>Costas, 32 min</small></span><span class="dot"></span></div>
+     <div class="who"><span class="av jm">JM</span><span>João<small>Pernas, 18 min</small></span><span class="dot"></span></div>
+     <div class="who reveal hide lv-row"><span class="av ac">AC</span><span>Anna<small>Pernas, agora</small></span><span class="dot"></span></div>
+    </div>
+   </div>
+  </div></div>
+ </div>
+</section>
+
+<section class="scene" data-name="O app: placar" data-demo="board">
+ <div class="wrap">
+  <div>
+   <h2 class="in">Cada série vale ponto. E o grupo inteiro vê o placar.</h2>
+   <p class="lede in" style="--d:150">Bro Points e sequência de dias transformam constância em competição entre amigos.</p>
+   <ul class="points">
+    <li style="--k:0">Ranking atualizado na hora</li>
+    <li style="--k:1">Sequência que zera se você some</li>
+    <li style="--k:2">Pontos ganhos sem internet não se perdem</li>
+    <li style="--k:3">Grupos fechados, só entra quem tem o convite</li>
+   </ul>
+  </div>
+  <div class="phone in" style="--d:300" aria-hidden="true"><div class="screen">
+   <div class="pane show">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="mini-title">Ranking</span><span class="pill bd-net" style="background:var(--line);color:var(--mute)">● online</span></div>
+    <span class="mini-lbl">Esta semana</span>
+    <div class="mcard board">
+     <div class="lead" data-id="kd"><span class="r">1</span><span class="av kd">KD</span>Kauan<span class="p">1.280</span></div>
+     <div class="lead" data-id="ds" style="background:rgba(59,130,246,.1)"><span class="r">2</span><span class="av ds">DS</span>Diogo<span class="p bd-pts">1.240</span></div>
+     <div class="lead" data-id="jm"><span class="r">3</span><span class="av jm">JM</span>João<span class="p">1.110</span></div>
+     <div class="lead" data-id="ac"><span class="r">4</span><span class="av ac">AC</span>Anna<span class="p">980</span></div>
+     <div class="lead" data-id="al"><span class="r">5</span><span class="av al">AL</span>Ana Luisa<span class="p">940</span></div>
+    </div>
+    <div class="mcard" style="display:flex;justify-content:space-between;align-items:center"><span class="mini-lbl">Sua sequência</span><span class="num bd-stk" style="font-size:28px;color:#FB923C">12 dias</span></div>
+   </div>
+  </div></div>
+ </div>
+</section>
+
+<section class="scene" data-name="O app: provocações" data-demo="taunt">
+ <div class="wrap">
+  <div>
+   <h2 class="in">E quem some, é cobrado.</h2>
+   <p class="lede in" style="--d:150">No Chilling, você manda uma provocação, um áudio ou uma foto para o amigo que faltou.</p>
+   <ul class="points">
+    <li style="--k:0">Frases em quatro categorias, da zoeira à motivação</li>
+    <li style="--k:1">Soundboard com áudios que tocam no celular do amigo</li>
+    <li style="--k:2">Fotos que abrem uma vez só, por até 10 segundos</li>
+   </ul>
+  </div>
+  <div class="phone in" style="--d:300" aria-hidden="true"><div class="screen">
+   <div class="pane show">
+    <span class="mini-lbl">Chilling</span><span class="mini-title">Provocar o João</span>
+    <div class="chips tt-cats"><span class="a">Zoeira / Frango</span><span>Hardcore / Maromba</span><span>Motivação / Glória</span><span>Clássicos / Efeitos</span></div>
+    <div class="mcard tt-msg" style="font-size:15px;font-weight:600;line-height:1.4;min-height:84px;transition:opacity .3s">Larga esse celular, maluco! A anilha não vai subir por telepatia não.</div>
+    <div class="mcard" style="display:flex;align-items:center;gap:10px"><span class="av" style="background:var(--blue);color:#fff">▶</span><div class="bars tt-wave" style="height:28px;flex:1"></div></div>
+    <div class="mbtn tt-send">Enviar para o João</div>
+    <div class="toast hide tt-toast"><span class="av jm">JM</span><span><b>João</b> recebeu sua provocação</span></div>
+   </div>
+   <div class="pane">
+    <span class="mini-lbl">Chilling</span><span class="mini-title">Fotos recebidas</span>
+    <div class="mcard" style="display:flex;align-items:center;gap:10px"><span class="av kd">KD</span><span style="flex:1;font-size:13.5px"><b>Kauan</b><small style="display:block;color:var(--mute);font-size:11.5px">Foto de visualização única</small></span></div>
+    <div class="mbtn tt-open">Abrir foto</div>
+   </div>
+   <div class="pane" style="padding:0">
+    <div style="position:absolute;inset:0;background:radial-gradient(circle at 30% 35%,#334155,#0F172A 60%,#020617)"></div>
+    <svg viewBox="0 0 40 40" style="position:absolute;top:44px;right:16px;width:40px"><circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="3"/><circle class="tt-ring" cx="20" cy="20" r="16" fill="none" stroke="#F8FAFC" stroke-width="3" stroke-linecap="round" stroke-dasharray="100.5" stroke-dashoffset="0" transform="rotate(-90 20 20)" style="transition:stroke-dashoffset 1s linear"/><text class="tt-sec" x="20" y="25" text-anchor="middle" fill="#F8FAFC" style="font:600 13px 'Barlow Semi Condensed',sans-serif">10</text></svg>
+    <div class="mbtn ghost" style="position:absolute;left:16px;right:16px;bottom:16px">Fechar</div>
+   </div>
+  </div></div>
+ </div>
+</section>
+
+<section class="scene" data-name="O app: evolução" data-demo="evol">
+ <div class="wrap">
+  <div>
+   <h2 class="in">E toda série vira evolução que dá para ver.</h2>
+   <p class="lede in" style="--d:150">A tela de Evolução mostra se você está ficando mais forte, não só se foi treinar.</p>
+   <ul class="points">
+    <li style="--k:0">Progressão de carga por exercício</li>
+    <li style="--k:1">Recordes pessoais avisados na hora</li>
+    <li style="--k:2">Constância por semana e séries por grupo muscular</li>
+    <li style="--k:3">Filtro de período: 1 mês, 3, 6, 1 ano ou tudo</li>
+   </ul>
+  </div>
+  <div class="phone in" style="--d:300" aria-hidden="true"><div class="screen">
+   <div class="pane show">
+    <span class="mini-title">Evolução</span>
+    <div class="chips ev-per"><span>1M</span><span class="a">3M</span><span>6M</span><span>1A</span><span>Tudo</span></div>
+    <div class="kpis"><div><span>Treinos</span><b class="ev-k1">36</b></div><div><span>Séries</span><b class="ev-k2">412</b></div><div><span>Recordes</span><b class="ev-k3">7</b></div></div>
+    <div class="mcard chart">
+     <div style="display:flex;justify-content:space-between"><span class="mini-lbl">Supino reto</span><span class="num" style="font-size:16px;color:#60A5FA">1RM estimado</span></div>
+     <svg viewBox="0 0 240 90" style="width:100%;margin-top:6px"><path d="M0 30H240M0 60H240" stroke="#1E293B"/><path class="ln ev-line" d="M5 80 L40 74 L75 70 L110 58 L145 52 L180 40 L215 30 L235 20"/></svg>
+    </div>
+    <div class="toast hide ev-pr" style="border-color:rgba(251,191,36,.5)"><span class="av" style="background:rgba(251,191,36,.2);color:#FBBF24">★</span><span><b>Novo recorde</b><br>Supino reto, 85 kg × 5</span></div>
+    <div class="mcard"><span class="mini-lbl">Constância por semana</span><div class="bars ev-bars" style="margin-top:8px"></div></div>
+   </div>
+   <div class="pane">
+    <span class="mini-title">Evolução</span>
+    <div class="mcard"><span class="mini-lbl">Séries por grupo muscular</span><div class="mus" style="display:grid;gap:8px;margin-top:10px"></div></div>
+    <div class="mcard" style="padding:4px 12px"><span class="mini-lbl" style="display:block;padding-top:8px">Recordes pessoais</span><div class="recs"></div></div>
+   </div>
+  </div></div>
+ </div>
+</section>
+
+<section class="scene" data-name="O app: comparar" data-demo="cmp">
+ <div class="wrap">
+  <div>
+   <h2 class="in">E dá para se comparar com o grupo e com todo mundo.</h2>
+   <p class="lede in" style="--d:150">No modo Comparar, cada número vem com a mediana do seu grupo e a de todos os usuários.</p>
+   <ul class="points">
+    <li style="--k:0">Treinos por semana, duração, séries, pernas, sequências e cardio</li>
+    <li style="--k:1">Seu percentil: "mais que 70% do app"</li>
+    <li style="--k:2">Só números agregados: ninguém vê o treino de quem não é do grupo</li>
+   </ul>
+  </div>
+  <div class="phone in" style="--d:300" aria-hidden="true"><div class="screen">
+   <div class="pane show">
+    <span class="mini-title">Evolução</span>
+    <div style="display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px"><span style="flex:1;text-align:center;font-size:12px;font-weight:600;color:var(--mute);padding:7px 0">Meu progresso</span><span style="flex:1;text-align:center;font-size:12px;font-weight:600;color:#fff;background:var(--blue);border-radius:11px;padding:7px 0">Comparar</span></div>
+    <div class="mcard cm-card" data-me="4" style="display:grid;gap:10px"></div>
+    <div class="mcard cm-card" data-me="6" style="display:grid;gap:10px"></div>
+   </div>
+  </div></div>
+ </div>
+</section>
+
+<section class="scene" data-name="O app: conquistas" data-demo="ach">
+ <div class="wrap">
+  <div>
+   <h2 class="in">Cada marca batida vira conquista.</h2>
+   <p class="lede in" style="--d:150">São 71 conquistas em 20 trilhas, do Bronze ao Lenda. Cada uma paga Bro Points.</p>
+   <ul class="points">
+    <li style="--k:0">Força, constância, cardio, desafios e social</li>
+    <li style="--k:1">Celebração na hora em que você desbloqueia</li>
+   </ul>
+  </div>
+  <div class="phone in" style="--d:300" aria-hidden="true"><div class="screen">
+   <div class="pane show">
+    <span class="mini-lbl">Treino de pernas</span><span class="mini-title">Agachamento</span>
+    <div class="mcard">
+     <div class="mrow mhead"><span>#</span><span>Anterior</span><span>kg × reps</span><span></span></div>
+     <div class="mrow"><span style="color:#3B82F6">1</span><span style="color:#64748B">95 × 6</span><span>97,5 × 6</span><span style="color:#34D399">✓</span></div>
+     <div class="mrow"><span style="color:#3B82F6">2</span><span style="color:#64748B">95 × 5</span><span class="ac-set" style="color:#64748B">—</span><span class="ac-ok"></span></div>
+    </div>
+    <div class="mbtn ac-btn">Concluir série <b>+10</b></div>
+   </div>
+   <div class="pane" style="justify-items:center;text-align:center;align-content:center;padding-top:16px">
+    <div class="ac-badge" style="width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:rgba(10,132,255,.16);border:2px solid #0A84FF;transition:transform .6s cubic-bezier(.3,1.6,.5,1),box-shadow .6s;transform:scale(.6)">
+     <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#0A84FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 14.4 9.6 9.6M18.66 21.51a2 2 0 1 1-2.83-2.82l-1.77 1.77a2 2 0 1 1-2.83-2.83l6.37-6.37a2 2 0 1 1 2.83 2.83l-1.77 1.77a2 2 0 1 1 2.82 2.83zM21.5 21.5l-1.4-1.4M3.9 3.9 2.5 2.5M6.4 12.77a2 2 0 1 1-2.83-2.83l1.77-1.77a2 2 0 1 1-2.83-2.83l2.83-2.83a2 2 0 1 1 2.83 2.83l1.77-1.77a2 2 0 1 1 2.83 2.83z"/></svg>
+    </div>
+    <span style="font-size:10.5px;font-weight:600;letter-spacing:.08em;color:#0A84FF;margin-top:8px">CONQUISTA DESBLOQUEADA</span>
+    <span style="font:700 26px Inter,sans-serif">Clube 100</span>
+    <span style="font-size:12.5px;color:var(--mute)">Força · Platina</span>
+    <span style="font-size:13.5px;color:#CBD5E1;padding:0 8px">Faça uma série de trabalho com 100 kg ou mais.</span>
+    <span class="num" style="font-size:20px;color:var(--amber);margin-top:8px">+100 Bro Points</span>
+   </div>
+  </div></div>
+ </div>
+</section>
+
+<!-- PARTE 2: POR DENTRO -->
+
+<section class="scene" data-name="Por dentro">
+ <div class="solo divider">
+  <p class="part in">Parte 2</p>
+  <h1 class="in" style="--d:100">Agora, por dentro.</h1>
+  <p class="lede in" style="--d:300">Como cinco pessoas construíram o mesmo app ao mesmo tempo sem pisar no código uma da outra.</p>
+  <div class="rule"></div>
+ </div>
+</section>
+
+<section class="scene" data-name="Por dentro: visão geral" data-demo="flow">
+ <div class="solo">
+  <h2 class="in">Como as partes conversam.</h2>
+  <p class="lede in" style="--d:120;max-width:62ch">O app guarda tudo primeiro no aparelho e sincroniza com o Supabase, que cuida de login, API, tempo real e do banco.</p>
+  <div class="flowtabs in" style="--d:250"></div>
+  <svg class="arch in" style="--d:300" viewBox="0 0 1000 470" aria-hidden="true"></svg>
+  <p class="flowcap in" style="--d:400" aria-live="polite"></p>
+ </div>
+</section>
+
+<section class="scene" data-name="Por dentro: arquitetura">
+ <div class="wrap">
+  <div>
+   <h2 class="in">Ele foi construído em módulos por feature.</h2>
+   <p class="lede in" style="--d:150">Cada parte do app vive isolada e conversa com as outras por uma porta pública. Dá para mudar o placar sem quebrar o treino.</p>
+  </div>
+  <div class="layers">
+   <span class="spine"></span>
+   <div class="lay" style="--k:0"><h3>Telas <span>React Native + Expo</span></h3><p>Só mostram. Nenhuma passa de 100 linhas.</p></div>
+   <div class="lay" style="--k:1"><h3>Features <span>src/features</span></h3><div class="modrow"><span>auth</span><span>workout</span><span>dashboard</span><span>chilling</span><span>communities</span><span>gamification</span><span>history</span><span>one-view-photos</span></div><p>Dentro de cada uma, o domínio só decide (funções puras, sem banco) e os serviços executam. Tudo sai por uma index.ts pública.</p></div>
+   <div class="lay" style="--k:2"><h3>Shared <span>src/shared</span></h3><p>Design system, tipos, storage e utilitários usados por todas.</p></div>
+   <div class="lay" style="--k:3"><h3>Dados <span>local-first</span></h3><p>AsyncStorage no aparelho e Supabase na nuvem: Postgres com RLS e Realtime para a presença.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="scene" data-name="Por dentro: engenharia">
+ <div class="solo">
+  <h2 class="in" style="max-width:22ch">E com as boas práticas de quem vai manter o código por anos.</h2>
+  <div class="big4">
+   <div style="--k:0"><span class="num" style="color:var(--blue2)">569</span><p><b>testes automatizados</b>, escritos antes do código</p></div>
+   <div style="--k:1"><span class="num">41</span><p><b>PRs revisados</b>, com CI de tipos e testes em cada um</p></div>
+   <div style="--k:2"><span class="num">22</span><p><b>migrações</b> de banco idempotentes e versionadas</p></div>
+   <div style="--k:3"><span class="num">100</span><p><b>linhas no máximo</b> por tela</p></div>
+  </div>
+  <div class="ideas">
+   <div style="--k:0"><h3>O núcleo decide, a casca executa</h3><p>Sequência, pontos e quem deve ser notificado são funções puras em <b>domain/</b>. Banco, rede e som ficam nas bordas.</p></div>
+   <div style="--k:1"><h3>Teste como feedback</h3><p>Cada ticket começa com o teste vermelho, e as regras de domínio são testadas sem mock nem banco.</p></div>
+   <div style="--k:2"><h3>Uma linguagem só</h3><p>Um <b>CONTEXT.md</b> com o glossário do domínio, 7 ADRs e uma spec por feature com critérios de aceite.</p></div>
+   <div style="--k:3"><h3>Feito para mudar</h3><p>O que muda junto fica junto. Abstração só onde barateia a mudança: <b>Strategy</b> nas séries, <b>Factory</b> no cardio, <b>Repository</b> na evolução.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="scene" data-name="Por dentro: quem construiu">
+ <div class="solo">
+  <h2 class="in">Cinco bros, um app.</h2>
+  <p class="lede in" style="--d:120">Cada um assumiu uma parte inteira do app, do primeiro commit ao merge. Em ordem alfabética:</p>
+  <div class="crew">
+   <div class="mate" style="--k:0"><span class="av al">AL</span><h3>Ana Luisa Rodrigues</h3><ul><li>Login com e-mail, cadastro e recuperação de senha</li><li>Comunidades isoladas com RLS</li><li>Migrações de segurança</li><li>Fotos de visualização única no Chilling</li></ul></div>
+   <div class="mate" style="--k:1"><span class="av ac">AC</span><h3>Anna Clara Medina</h3><ul><li>Som e vibração do descanso</li><li>Notificações de treino na barra de status</li><li>Correção dos previews de áudio</li><li>Testes de login, fichas, séries e pontos</li></ul></div>
+   <div class="mate" style="--k:2"><span class="av ds">DS</span><h3>Diogo Santos</h3><ul><li>Séries avançadas e cardio por modalidade</li><li>Evolução e comparação com o grupo e o app</li><li>Design v2: tipografia e padrões de interface</li><li>Padrões de projeto Strategy, Factory e Repository</li></ul></div>
+   <div class="mate" style="--k:3"><span class="av jm">JM</span><h3>João Marcelo França</h3><ul><li>Comunidades com código de convite</li><li>Bro Points e sequência no Supabase, com pontos offline</li><li>Catálogo de 71 conquistas com celebração</li><li>Campos de carga e deploy EAS</li></ul></div>
+   <div class="mate" style="--k:4"><span class="av kd">KD</span><h3>Kauan Domingues</h3><ul><li>Criou o app e a arquitetura por feature</li><li>Presença ao vivo e aviso de treino</li><li>Chilling: provocações e soundboard</li><li>Fichas, tela Treinos, marca e cores</li></ul></div>
+  </div>
+ </div>
+</section>
+
+<section class="scene" data-name="Fechamento">
+ <div class="solo center">
+  <h1 class="in">Constância é um esporte de equipe.</h1>
+  <p class="lede in" style="--d:250;max-width:46ch">O GymBros coloca o seu grupo dentro de cada treino. <b>Ninguém treina sozinho.</b></p>
+  <div class="faces"><span class="av kd" style="--k:0">KD</span><span class="av jm" style="--k:1">JM</span><span class="av ac" style="--k:2">AC</span><span class="av al" style="--k:3">AL</span><span class="av ds" style="--k:4">DS</span></div>
+  <p class="thanks in" style="--d:1400">Valeu, bros.</p>
+ </div>
+</section>
+
+</main>
+
+<nav class="hud" aria-label="Navegação da apresentação">
+ <button id="prev" aria-label="Série anterior">−1</button>
+ <div class="meter"><p><span id="sname"></span><span id="scount"></span></p><div class="track"><i id="bar"></i></div></div>
+ <button id="next" class="go"><span>Concluir série</span><b>+1</b></button>
+</nav>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const fmt=n=>n.toLocaleString('pt-BR');
+let timers=[],raf=null;
+const at=(ms,fn)=>timers.push(setTimeout(fn,ms));
+const clearAll=()=>{timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);$$('.phone').forEach(p=>p.classList.remove('buzz'))};
+const show=(sc,i)=>$$('.pane',sc).forEach((p,k)=>p.classList.toggle('show',k===i));
+const countTo=(el,from,to,dur)=>{const t0=performance.now();const s=()=>{const p=Math.min(1,(performance.now()-t0)/dur);el.textContent=fmt(Math.round(from+(to-from)*p));if(p<1)requestAnimationFrame(s)};requestAnimationFrame(s)};
+const press=(el,t)=>{at(t,()=>el.classList.add('press'));at(t+200,()=>el.classList.remove('press'))};
+
+/* barra que vai ganhando anilhas: a carga sobe semana a semana */
+const PL=[{kg:15,w:30,h:180,c:'#3B82F6'},{kg:10,w:26,h:160,c:'#34D399'},{kg:5,w:19,h:116,c:'#FBBF24'},{kg:2.5,w:14,h:84,c:'#E2E8F0'}];
+{const cy=105;let g='<g class="barbell">';
+ g+=`<rect x="10" y="${cy-5}" width="500" height="10" rx="5" fill="#64748B"/><rect x="200" y="${cy-5}" width="120" height="10" fill="#94A3B8"/>`;
+ g+=`<rect x="150" y="${cy-22}" width="12" height="44" rx="3" fill="#94A3B8"/><rect x="358" y="${cy-22}" width="12" height="44" rx="3" fill="#94A3B8"/>`;
+ let off=0;PL.forEach((p,i)=>{const lx=150-off-p.w-2,rx=370+off+2;off+=p.w+2;
+  [[lx,-1],[rx,1]].forEach(([x,d])=>{g+=`<g class="plate" data-i="${i}" data-d="${d}" style="transform:translateX(${d*260}px);opacity:0"><rect x="${x}" y="${cy-p.h/2}" width="${p.w}" height="${p.h}" rx="5" fill="${p.c}"/><rect x="${x+p.w/2-1.5}" y="${cy-p.h/2+10}" width="3" height="${p.h-20}" rx="1.5" fill="rgba(2,6,23,.22)"/></g>`})});
+ g+='</g>';$('#bb').innerHTML=g}
+const plates=$$('#bb .plate'),barbell=$('#bb .barbell');
+const setPlate=(i,on)=>plates.filter(p=>+p.dataset.i===i).forEach(p=>{p.style.transform=on?'translateX(0)':`translateX(${p.dataset.d*260}px)`;p.style.opacity=on?1:0});
+
+const demos={
+ evo(){const wk=$('#eWk'),kg=$('#eKg');const steps=[[4,50],[9,70],[15,80],[24,85]];
+  const tick=(el,from,to,suf,dec)=>{const t0=performance.now();const f=()=>{const p=Math.min(1,(performance.now()-t0)/650);const v=from+(to-from)*p;el.textContent=(dec&&p===1?to.toLocaleString('pt-BR'):Math.round(v))+suf;if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+  const run=()=>{PL.forEach((_,i)=>setPlate(i,false));wk.textContent='1';kg.textContent='20 kg';let w=1,k=20;
+   steps.forEach(([tw,tk],i)=>at(1000+i*1250,()=>{setPlate(i,true);at(450,()=>{barbell.style.transform='translateY(3px)';at(180,()=>barbell.style.transform='')});tick(wk,w,tw,'');tick(kg,k,tk,' kg',1);w=tw;k=tk}));
+   at(8200,()=>[3,2,1,0].forEach((i,j)=>at(j*90,()=>setPlate(i,false))));at(9300,run)};run()},
+ log(sc){const ring=$('.lg-ring',sc),tx=$('.lg-t',sc),ph=$('.lg-phone',sc),bn=$('.lg-banner',sc);
+  const run=()=>{show(sc,0);bn.classList.remove('in-b');const s=$('.lg-set',sc);s.textContent='—';s.style.color='#64748B';$('.lg-ok',sc).textContent='';ring.style.stroke='#3B82F6';ring.style.strokeDashoffset=0;tx.textContent='00:05';
+   at(900,()=>{s.textContent='82,5 × 8';s.style.color='#F8FAFC'});press($('.lg-btn',sc),1600);
+   at(1800,()=>{const o=$('.lg-ok',sc);o.textContent='✓';o.style.color='#34D399'});
+   at(2500,()=>show(sc,1));
+   for(let k=1;k<=5;k++)at(2500+k*900,()=>{tx.textContent='00:0'+(5-k);ring.style.strokeDashoffset=528*k/5});
+   at(7100,()=>{ring.style.stroke='#34D399';ph.classList.add('buzz');bn.classList.add('in-b')});at(7700,()=>ph.classList.remove('buzz'));
+   at(10000,run)};run()},
+ adv(sc){const run=()=>{show(sc,0);const rows=$$('.ad-r',sc);rows.forEach(r=>r.classList.add('hide'));$('.ad-bi',sc).classList.add('hide');['.ad-time','.ad-dist','.ad-kcal'].forEach((s,k)=>$(s,sc).textContent=['00:00','0,00 km','0 kcal'][k]);
+   rows.forEach((r,k)=>at(400+k*520,()=>r.classList.remove('hide')));at(3300,()=>$('.ad-bi',sc).classList.remove('hide'));
+   at(5400,()=>show(sc,1));
+   at(5800,()=>{const t0=performance.now();const f=()=>{const p=Math.min(1,(performance.now()-t0)/2800);const secs=Math.round(p*1260);$('.ad-time',sc).textContent=String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0');$('.ad-dist',sc).textContent=(p*3.32).toFixed(2).replace('.',',')+' km';$('.ad-kcal',sc).textContent=Math.round(p*248)+' kcal';if(p<1)raf=requestAnimationFrame(f)};f()});
+   at(9800,run)};run()},
+ live(sc){const bn=$('.lv-banner',sc),ac=$('.lv-ac',sc),row=$('.lv-row',sc),n=$('.lv-n',sc);
+  const run=()=>{bn.classList.remove('in-b');ac.classList.replace('live','off');row.classList.add('hide');n.textContent='2';
+   at(1400,()=>bn.classList.add('in-b'));at(2200,()=>{ac.classList.replace('off','live');row.classList.remove('hide');n.textContent='3'});at(4600,()=>bn.classList.remove('in-b'));at(7500,run)};run()},
+ board(sc){const rowH=46,order0=['kd','ds','jm','ac','al'],order1=['ds','kd','jm','ac','al'];
+  const place=o=>o.forEach((id,k)=>{const r=$(`.lead[data-id="${id}"]`,sc);r.style.top=(k*rowH)+'px';const rk=$('.r',r);rk.textContent=k+1;rk.style.color=k===0?'#FBBF24':''});
+  const net=$('.bd-net',sc),pts=$('.bd-pts',sc),stk=$('.bd-stk',sc);
+  const run=()=>{place(order0);pts.textContent='1.240';stk.textContent='12 dias';net.textContent='● online';net.style.cssText='background:var(--line);color:var(--mute)';
+   at(1000,()=>{net.textContent='sem internet · +60 guardados';net.style.cssText='background:rgba(251,191,36,.14);color:#FBBF24'});
+   at(2800,()=>{net.textContent='✓ sincronizado';net.style.cssText='background:rgba(52,211,153,.14);color:#34D399';countTo(pts,1240,1300,700);stk.textContent='13 dias'});
+   at(3700,()=>place(order1));at(8000,run)};run()},
+ taunt(sc){const w=$('.tt-wave',sc);w.innerHTML=Array.from({length:22},()=>'<i></i>').join('');
+  const cats=$$('.tt-cats span',sc),msg=$('.tt-msg',sc),toast=$('.tt-toast',sc);
+  const texts=['Larga esse celular, maluco! A anilha não vai subir por telepatia não.','Essa carguinha aí não serve nem pra espantar mosca do braço.','Sua disciplina puxa o bonde todo pra cima. Você é diferenciado, irmão!'];
+  const pick=k=>{cats.forEach((c,j)=>c.classList.toggle('a',j===k));msg.style.opacity=0;setTimeout(()=>{msg.textContent=texts[k];msg.style.opacity=1},250)};
+  const run=()=>{show(sc,0);pick(0);toast.classList.add('hide');$$('i',w).forEach(b=>b.style.height='10%');
+   at(1600,()=>pick(1));at(3000,()=>pick(2));at(4200,()=>pick(0));
+   press($('.tt-send',sc),5000);at(5200,()=>toast.classList.remove('hide'));
+   for(let k=0;k<12;k++)at(5200+k*160,()=>$$('i',w).forEach(b=>b.style.height=(15+Math.random()*85)+'%'));
+   at(7300,()=>$$('i',w).forEach(b=>b.style.height='10%'));
+   const ring=$('.tt-ring',sc),sec=$('.tt-sec',sc);
+   at(7600,()=>show(sc,1));press($('.tt-open',sc),8800);
+   at(9100,()=>{ring.style.strokeDashoffset=0;sec.textContent='10';show(sc,2)});
+   for(let k=1;k<=10;k++)at(9100+k*1000,()=>{sec.textContent=String(10-k);ring.style.strokeDashoffset=100.5*k/10});
+   at(19600,run)};run()},
+ flow(sc){const svg=$('svg.arch',sc),tabs=$('.flowtabs',sc),cap=$('.flowcap',sc);
+  if(!svg.dataset.built){svg.dataset.built=1;
+   const nd=(id,x,y,w,l,sub)=>`<g class="nd" id="n-${id}"><rect x="${x}" y="${y}" width="${w}" height="52" rx="10"/><text class="l" x="${x+16}" y="${y+23}">${l}</text><text class="s" x="${x+16}" y="${y+42}">${sub}</text></g>`;
+   let g=`<rect class="col" x="10" y="40" width="330" height="425" rx="18"/><text class="ct" x="14" y="24">No celular</text><text class="cs" x="150" y="24">Expo + React Native</text>`;
+   g+=`<rect class="col" x="400" y="40" width="250" height="425" rx="18"/><text class="ct" x="404" y="24">Supabase</text>`;
+   g+=`<rect class="col" x="710" y="40" width="280" height="425" rx="18"/><text class="ct" x="714" y="24">Banco Postgres</text>`;
+   g+=`<path class="wire" d="M175 112V128M175 182V198M175 252V268M175 322V378M320 296H370V176H420M320 156H370V86H420M370 266H420M630 176H680V86H730M630 266H680V340H730M630 356H680"/>`;
+   g+=nd('telas',30,59,290,'Telas','só mostram, até 100 linhas')+nd('hooks',30,129,290,'Contexts e hooks','estado e orquestração')+nd('dom',30,199,290,'Domínio','funções puras: só decide')+nd('repo',30,269,290,'Serviços e repositórios','executam: rede, som, storage')+nd('local',30,379,290,'AsyncStorage','salva primeiro aqui, funciona offline');
+   g+=nd('auth',420,59,210,'Auth','e-mail e sessão')+nd('api',420,149,210,'API e RPC','ler, gravar, convites')+nd('rt',420,239,210,'Realtime','presença e provocações')+nd('edge',420,329,210,'Edge Function','log de presença');
+   g+=nd('rls',730,59,240,'RLS','cada um só vê o seu grupo');
+   const rows=['profiles','routines','workout_sessions','workout_logs','cardio_logs','nudges','community_members'];
+   rows.forEach((r,k)=>{const y=134+k*44;g+=`<g class="row" id="n-t_${r}"><rect x="722" y="${y}" width="256" height="40" rx="8"/><text x="740" y="${y+26}">${r}</text></g>`});
+   g+=`<path class="trail" d=""/><circle class="dot" r="8" fill="#60A5FA" style="filter:drop-shadow(0 0 8px #3B82F6)"/>`;
+   svg.innerHTML=g}
+  const R=r=>134+r*44+20;
+  const flows=[
+   ['Concluir uma série','<b>Você conclui uma série:</b> o domínio calcula volume e pontos, o app salva no aparelho e depois sincroniza com o banco.',[['telas',175,85],['hooks',175,155],['dom',175,225],['repo',175,295],['local',175,405],[0,175,330],[0,345,296],[0,370,296],[0,370,176],['api',525,176],[0,680,176],[0,680,86],['rls',850,86],[0,850,120],['t_workout_logs',850,R(3)]]],
+   ['Amigo começou a treinar','<b>Um amigo começa a treinar:</b> o banco avisa pelo Realtime, o domínio decide se ele é do seu grupo e o celular mostra o aviso.',[['t_workout_sessions',850,R(2)],[0,700,R(2)],[0,680,266],['rt',525,266],[0,370,266],[0,370,156],['hooks',175,156],['dom',175,225],[0,175,156],['telas',175,85]]],
+   ['Entrar no app','<b>Você entra no app:</b> o Auth confere a sessão e o RLS garante que o banco só devolva dados do seu grupo.',[['telas',175,85],['hooks',175,156],[0,370,156],[0,370,86],['auth',525,86],['api',525,176],[0,680,176],[0,680,86],['rls',850,86],[0,850,120],['t_profiles',850,R(0)],['t_community_members',850,R(6)]]],
+   ['Comparar com o app','<b>Você abre o Comparar:</b> o seu valor é calculado no aparelho, e o banco devolve só medianas e faixas, nunca o treino de outra pessoa.',[['telas',175,85],['hooks',175,156],['dom',175,225],[0,175,156],[0,370,156],[0,370,176],['api',525,176],[0,680,176],[0,680,R(2)],['t_workout_sessions',850,R(2)],['t_workout_logs',850,R(3)],['t_cardio_logs',850,R(4)],[0,680,R(4)],[0,680,176],['api',525,176],[0,370,176],[0,370,156],['hooks',175,156],['telas',175,85]]],
+   ['Mandar uma provocação','<b>Você manda uma provocação:</b> ela é gravada em nudges e chega na hora no celular do amigo pelo Realtime.',[['telas',175,85],['hooks',175,156],['repo',175,295],[0,370,296],[0,370,266],['rt',525,266],[0,680,266],[0,680,R(5)],['t_nudges',850,R(5)],[0,680,R(5)],[0,680,266],['rt',525,266],[0,370,266],[0,370,156],['hooks',175,156],['telas',175,85]]]
+  ];
+  tabs.innerHTML=flows.map((f,k)=>`<button data-k="${k}">${f[0]}</button>`).join('');
+  const dot=$('.dot',svg),trail=$('.trail',svg);
+  let fi=0;
+  const play=k=>{fi=k;cancelAnimationFrame(raf);$$('.nd,.row',svg).forEach(n=>n.classList.remove('hot'));$$('button',tabs).forEach((b,j)=>b.classList.toggle('a',j===k));cap.innerHTML=flows[k][1];
+   const pts=flows[k][2];const segs=[];let total=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][1]-pts[i-1][1],pts[i][2]-pts[i-1][2]);segs.push(d);total+=d}
+   const lit=new Set();const light=i=>{const id=pts[i][0];if(id&&!lit.has(i)){lit.add(i);const n=$('#n-'+id,svg);n&&n.classList.add('hot')}};light(0);
+   const speed=380,t0=performance.now();
+   const f=()=>{let dist=(performance.now()-t0)/1000*speed;if(dist>=total){dist=total}
+    let acc=0,i=0;while(i<segs.length&&acc+segs[i]<dist){acc+=segs[i];i++;light(i)}
+    const a=pts[Math.min(i,pts.length-1)],b=pts[Math.min(i+1,pts.length-1)],u=segs[i]?(dist-acc)/segs[i]:1;
+    const x=a[1]+(b[1]-a[1])*u,y=a[2]+(b[2]-a[2])*u;dot.setAttribute('cx',x);dot.setAttribute('cy',y);
+    trail.setAttribute('d','M'+pts.slice(0,i+1).map(p=>p[1]+' '+p[2]).join('L')+'L'+x+' '+y);
+    if(dist<total)raf=requestAnimationFrame(f);else{light(pts.length-1);at(2600,()=>play((fi+1)%flows.length))}};f()};
+  $$('button',tabs).forEach(b=>b.onclick=e=>{e.stopPropagation();clearAll();play(+b.dataset.k)});
+  play(0)},
+ cmp(sc){const metrics=[['Treinos por semana','4',[1,5],3,4,4,'Mais que 50% do grupo','Mais que 70% do app','mediana 4','mediana 3'],['Sequência atual','6 dias',[0,8],1,2,6,'Mais que 90% do grupo','Mais que 88% do app','mediana 2 dias','mediana 1 dia']];
+  const cards=$$('.cm-card',sc);
+  const at_=(v,lo,hi)=>((v-lo)/(hi-lo)*100)+'%';
+  cards.forEach((c,k)=>{const [t,mine,[lo,hi],appMed,grpMed]=metrics[k];c.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:600;color:#CBD5E1">${t}</span><b class="num" style="font-size:22px">${mine}</b></div><div style="position:relative;height:18px"><div style="position:absolute;left:0;right:0;top:7px;height:5px;border-radius:9px;background:#1E293B"></div><div style="position:absolute;left:8%;right:8%;top:7px;height:5px;border-radius:9px;background:#475569"></div><div style="position:absolute;left:${at_(appMed,lo,hi)};top:3px;width:2px;height:13px;background:#CBD5E1"></div><div style="position:absolute;left:${at_(grpMed,lo,hi)};top:3px;width:2px;height:13px;background:#34D399"></div><div class="cm-dot" style="position:absolute;left:0%;top:3px;margin-left:-6px;width:12px;height:12px;border-radius:50%;background:#3B82F6;border:2px solid #0F172A;transition:left 1.2s cubic-bezier(.2,.8,.2,1)"></div></div><div style="display:flex;gap:10px;font-size:11.5px;line-height:1.35"><div class="reveal hide cm-t" style="flex:1"><span style="color:#34D399">● </span><span style="color:#94A3B8">Grupo: ${metrics[k][8]}</span><br>${metrics[k][6]}</div><div class="reveal hide cm-t" style="flex:1"><span style="color:#CBD5E1">● </span><span style="color:#94A3B8">Todos: ${metrics[k][9]}</span><br>${metrics[k][7]}</div></div>`});
+  const run=()=>{$$('.cm-dot',sc).forEach(d=>d.style.left='0%');$$('.cm-t',sc).forEach(t=>t.classList.add('hide'));
+   cards.forEach((c,k)=>{const [,,[lo,hi],,,me]=metrics[k];at(500+k*700,()=>$('.cm-dot',c).style.left=at_(me,lo,hi));at(1500+k*700,()=>$$('.cm-t',c).forEach(t=>t.classList.remove('hide')))});
+   at(7000,run)};run()},
+ ach(sc){const badge=$('.ac-badge',sc);
+  const run=()=>{show(sc,0);const s=$('.ac-set',sc);s.textContent='—';s.style.color='#64748B';$('.ac-ok',sc).textContent='';badge.style.transform='scale(.6)';badge.style.boxShadow='none';
+   at(900,()=>{s.textContent='100 × 5';s.style.color='#F8FAFC'});press($('.ac-btn',sc),1600);
+   at(1800,()=>{const o=$('.ac-ok',sc);o.textContent='✓';o.style.color='#34D399'});
+   at(2300,()=>show(sc,1));at(2500,()=>{badge.style.transform='scale(1)';badge.style.boxShadow='0 0 40px rgba(10,132,255,.45)'});
+   at(7500,run)};run()},
+ evol(sc){const b=$('.ev-bars',sc);b.innerHTML=Array.from({length:12},()=>'<i></i>').join('');
+  const lines={12:'M5 80 L40 74 L75 70 L110 58 L145 52 L180 40 L215 30 L235 20',52:'M5 86 L35 82 L65 76 L95 70 L125 62 L155 50 L185 42 L210 30 L235 14'};
+  const run=()=>{show(sc,0);$$('.mus i',sc).forEach(i=>i.style.width=0);$$('.recs > div',sc).forEach(r=>r.classList.add('hide'));const ln=$('.ev-line',sc);ln.classList.remove('draw');ln.setAttribute('d',lines[12]);$('.ev-pr',sc).classList.add('hide');$$('.ev-per span',sc).forEach((s,k)=>s.classList.toggle('a',k===1));$('.ev-k1',sc).textContent='36';$('.ev-k2',sc).textContent='412';$('.ev-k3',sc).textContent='7';$$('i',b).forEach(i=>i.style.height='4%');
+   at(400,()=>ln.classList.add('draw'));at(1900,()=>$('.ev-pr',sc).classList.remove('hide'));
+   const h=[40,55,30,70,65,80,60,85,90,75,95,100];at(2400,()=>$$('i',b).forEach((i,k)=>at(k*60,()=>i.style.height=h[k]+'%')));
+   at(5000,()=>{$$('.ev-per span',sc).forEach((s,k)=>s.classList.toggle('a',k===3));ln.setAttribute('d',lines[52]);$('.ev-k1',sc).textContent='148';$('.ev-k2',sc).textContent='1.690';$('.ev-k3',sc).textContent='23'});
+   at(5800,()=>{show(sc,1);$$('.mus i',sc).forEach((i,k)=>at(300+k*120,()=>i.style.width=mus[k][1]/18*100+'%'));$$('.recs > div',sc).forEach((r,k)=>at(900+k*300,()=>r.classList.remove('hide')))});
+   at(11500,run)};
+  const mus=[['Peito',18],['Costas',16],['Pernas',14],['Braços',12],['Ombros',10]];
+  $('.mus',sc).innerHTML=mus.map(([n,v])=>`<div><span>${n}</span><i></i><b>${v}</b></div>`).join('');
+  $('.recs',sc).innerHTML=[['Supino reto','esta semana','85 kg × 5'],['Agachamento','há 6 dias','120 kg × 3'],['Levantamento terra','há 2 semanas','140 kg × 2']].map(([a,b,c])=>`<div class="reveal hide"><span>${a}<small>${b}</small></span><b>${c}</b></div>`).join('');
+  run()}
+};
+
+/* sem rolagem: se a cena não couber acima da barra, ela inteira encolhe até caber */
+const fitScene=sc=>{const c=sc.firstElementChild;if(!c)return;c.style.zoom=1;const cs=getComputedStyle(sc);
+ const ah=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),aw=sc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+ let z=1;for(let i=0;i<6;i++){const r=c.getBoundingClientRect();const k=Math.min(ah/r.height,aw/r.width);if(k>=1)break;z*=k*.985;c.style.zoom=z}};
+const fitAll=()=>$$('.scene').forEach(fitScene);
+addEventListener('resize',fitAll);fitAll();if(document.fonts)document.fonts.ready.then(fitAll);
+/* palco */
+const scenes=$$('.scene'),bar=$('#bar'),sname=$('#sname'),scount=$('#scount'),prev=$('#prev'),next=$('#next');
+let cur=-1,busy=false;
+const go=i=>{
+ if(i<0||i>=scenes.length||i===cur||busy)return;
+ busy=true;clearAll();
+ const old=scenes[cur];
+ if(old){old.classList.remove('on');old.classList.add('off');setTimeout(()=>old.classList.remove('off'),560)}
+ cur=i;const s=scenes[i];
+ setTimeout(()=>{s.classList.add('on');s.scrollTop=0;busy=false;if(s.dataset.demo)demos[s.dataset.demo](s)},old?260:0);
+ bar.style.width=((i+1)/scenes.length*100)+'%';
+ sname.textContent=s.dataset.name;scount.textContent='Série '+(i+1)+' de '+scenes.length;
+ prev.disabled=i===0;
+ const last=i===scenes.length-1;
+ next.querySelector('span').textContent=last?'Treino concluído':'Concluir série';
+ next.querySelector('b').textContent=last?'✓':'+1';next.disabled=last;
+ try{history.replaceState(null,'','#cena-'+(i+1))}catch(e){}
+};
+prev.addEventListener('click',()=>go(cur-1));
+next.addEventListener('click',()=>go(cur+1));
+document.addEventListener('keydown',e=>{
+ if(['ArrowRight','PageDown'].includes(e.key)||([' ','Enter'].includes(e.key)&&!e.target.closest('button'))){e.preventDefault();go(cur+1)}
+ if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}
+});
+$('#stage').addEventListener('click',e=>{if(e.target.closest('button,a'))return;go(cur+1)});
+let tx=null,ty=null;
+document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))go(cur+(dx<0?1:-1));tx=null},{passive:true});
+const m=/^#cena-(\d+)$/.exec(location.hash);
+go(m?Math.min(scenes.length,Math.max(1,+m[1]))-1:0);
+}
+</script>
+</body>
+</html>
