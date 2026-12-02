@@ -20,9 +20,11 @@ export const BroRecipientSelector: React.FC<BroRecipientSelectorProps> = ({
   const { memberIds } = useCommunity();
 
   // Apenas membros da comunidade ativa (não mostrar a si próprio como destinatário)
-  const otherProfiles = scopeToCommunity(profiles, memberIds ?? null, (p) => p.id).filter(
+  const eligibleProfiles = scopeToCommunity(profiles, memberIds ?? null, (p) => p.id).filter(
     (p) => p.id !== activeProfile?.id
   );
+
+  const otherProfiles = Array.from(new Map(eligibleProfiles.map((profile) => [profile.id, profile])).values());
 
   const item = (key: string, selected: boolean, onPress: () => void, avatar: React.ReactNode, label: string, sub?: string, a11yLabel?: string) => (
     <TouchableOpacity

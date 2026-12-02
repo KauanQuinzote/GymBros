@@ -5,6 +5,8 @@ import { ScreenTitle } from '../../../shared/components/ScreenTitle';
 import { CHILLING_NUDGES } from '../data/nudges';
 import { useChilling } from '../context/ChillingContext';
 import { NudgeCategory, ChillingNudgeItem } from '../types';
+import { useCommunity } from '../../communities';
+import { OneViewInbox, SendOneViewPhotoButton } from '../../one-view-photos';
 import { NudgeCategoryTabs } from '../components/NudgeCategoryTabs';
 import { NudgeCard } from '../components/NudgeCard';
 import { NudgeHistoryList } from '../components/NudgeHistoryList';
@@ -17,6 +19,7 @@ type ChillingPanel = 'none' | 'soundboard' | 'voice_tts';
 
 export const ChillingScreen: React.FC = () => {
   const { sendNudge, nudgeHistory } = useChilling();
+  const { activeCommunity } = useCommunity();
   const [panel, setPanel] = useState<ChillingPanel>('none');
   const [selectedRecipientId, setSelectedRecipientId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<NudgeCategory>('frango');
@@ -63,6 +66,8 @@ export const ChillingScreen: React.FC = () => {
       <ScrollView contentContainerStyle={{ paddingBottom: 50 }}>
         <View className="w-full max-w-5xl mx-auto px-4 md:px-6 gap-4">
           <BroRecipientSelector selectedRecipientId={selectedRecipientId} onSelectRecipient={setSelectedRecipientId} />
+          <SendOneViewPhotoButton recipientId={selectedRecipientId} communityId={activeCommunity?.id ?? null} />
+          <OneViewInbox />
 
           <NudgeCategoryTabs selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} />
 

@@ -37,6 +37,14 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "O GymBros usa a câmera para tirar fotos de visualização única.",
+          "photosPermission": "O GymBros acessa suas fotos para você escolher uma foto de visualização única.",
+          "microphonePermission": false
+        }
+      ],
       "expo-audio",
       "expo-notifications",
       "expo-font",
