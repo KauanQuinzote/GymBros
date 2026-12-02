@@ -55,7 +55,7 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
         )}
       </View>
 
-      <View className="flex-row items-center gap-3">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Gerenciar ficha"
@@ -66,7 +66,6 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
           <Settings2 className="text-slate-400" size={15} />
           <Text className="text-slate-400 text-[13px] font-semibold">Gerenciar</Text>
         </TouchableOpacity>
-        <View className="flex-1" />
         <TouchableOpacity
           accessibilityRole="button"
           className="bg-blue-600 rounded-2xl min-h-[44px] flex-row items-center justify-center gap-2 px-4"

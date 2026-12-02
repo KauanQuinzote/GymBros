@@ -76,11 +76,11 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
       <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
         <View className="w-full max-w-5xl mx-auto">
           <ExerciseTabList exercises={exercises} activeExerciseIndex={safeIndex} currentSetLogs={currentSetLogs} onSelectExercise={setSelectedIndex} />
-          <View className="bg-slate-900 mx-4 md:mx-6 rounded-3xl p-4 md:p-6 border border-slate-800 flex-col lg:flex-row gap-4 lg:gap-6">
-            <View className="lg:flex-1 min-w-0">
+          <View className="bg-slate-900 mx-4 rounded-3xl p-4 border border-slate-800 flex-col gap-4">
+            <View className="w-full min-w-0">
               <ActiveExerciseTable currentExercise={currentExercise} logsForCurrentExercise={logsForCurrentExercise} lastHistoryText={lastHistoryText} />
             </View>
-            <View className="w-full lg:w-96">
+            <View className="w-full">
               <SetRegisterForm currentExercise={currentExercise} currentSetsCount={workingSetsCount} weightKg={weightKg} reps={reps} onChangeWeight={setWeightKg} onChangeReps={setReps} onStepWeight={stepWeight} onStepReps={stepRepsCount} onAddSet={handleAddSet} onNextExercise={() => setSelectedIndex(safeIndex + 1)} hasNextExercise={safeIndex < exercises.length - 1} extraControls={<AdvancedSetControls {...advanced} weightKg={weightKg} reps={reps} />} />
             </View>
           </View>
