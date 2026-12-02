@@ -530,7 +530,13 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const finishWorkout = async (): Promise<FinishWorkoutResult> => {
-    if (!activeSession) return { broPointsEarned: 0, newAchievements: [], achievementPoints: 0 };
+    const nothingEarned: FinishWorkoutResult = { broPointsEarned: 0, newAchievements: [], achievementPoints: 0 };
+    if (!activeSession) return nothingEarned;
+    // Treino vazio não conta: sem pontos, sequência, histórico ou conquistas
+    if (currentSetLogs.length === 0 && cardioLogs.length === 0) {
+      await cancelWorkout();
+      return nothingEarned;
+    }
 
     stopRestTimer();
 
@@ -546,7 +552,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     await LocalStorageService.saveSession(completedSession);
     await addBroPoints(totalEarned);
-    await incrementStreak();
+    // Dia em que o treino começou (o mesmo do histórico): treino que passa da meia-noite não pula um dia
+    await incrementStreak(new Date(activeSession.started_at));
 
     // Retorna a presença para ONLINE após o treino
     await trackPresenceStatus('ONLINE');

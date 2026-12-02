@@ -5,6 +5,7 @@ import { WeekDayState } from '../../../workout';
 
 interface WeekStreakCardProps {
   streak: number;
+  trainedToday: boolean;
   days: { label: string; state: WeekDayState }[];
 }
 
@@ -16,14 +17,14 @@ const BOX: Record<WeekDayState, string> = {
 };
 
 /** Sequência em casas por dia (nunca anéis), com o streak em destaque. */
-export const WeekStreakCard: React.FC<WeekStreakCardProps> = ({ streak, days }) => {
-  const trainedToday = days.some((d) => d.state === 'done') && !days.some((d) => d.state === 'today');
+export const WeekStreakCard: React.FC<WeekStreakCardProps> = ({ streak, trainedToday, days }) => {
+  const hint = trainedToday ? 'Treino de hoje feito' : streak > 0 ? 'Treine hoje para manter' : 'Treine hoje para começar';
   return (
     <View className="bg-slate-900 border border-slate-800 rounded-3xl p-4 gap-3.5">
       <View className="flex-row items-end justify-between">
         <View className="gap-1">
           <Text className="text-slate-400 text-[11px] font-semibold uppercase tracking-widest">Sequência</Text>
-          <Text className="text-slate-400 text-[13px]">{trainedToday ? 'Treino de hoje feito' : 'Treine hoje para manter'}</Text>
+          <Text className="text-slate-400 text-[13px]">{hint}</Text>
         </View>
         <Text accessibilityLabel={`${streak} dias seguidos`} className="text-orange-400 text-[34px] leading-9 font-num">
           {streak}

@@ -66,7 +66,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
       <ActiveWorkoutTop
         routineName={activeSession?.routine_name || 'Treino'}
         broPointsEarned={activeSession?.bro_points_earned ?? earnedPoints}
-        elapsedText={elapsedText}
+        elapsedText={elapsedText} isEmpty={currentSetLogs.length === 0 && !cardioLogs?.length}
         onMinimize={minimizeWorkout}
         onDiscard={cancelWorkout}
         onComplete={handleCompleteWorkout}

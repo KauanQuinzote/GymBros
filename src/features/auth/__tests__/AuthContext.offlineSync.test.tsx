@@ -245,4 +245,24 @@ describe('AuthContext - pontos ganhos offline (issue #42)', () => {
     await waitFor(async () => expect(await getPendingStats()).toEqual({}));
     unmount();
   });
+
+  it('mantém o streak ainda não enviado ao sair da conta e entrar de novo', async () => {
+    mockUpdateSelect.mockResolvedValue({ data: null, error: networkError });
+    const first = await openApp();
+    await act(async () => {
+      await first.result.current.incrementStreak();
+    });
+    await waitFor(async () => expect(await getPendingStats()).not.toEqual({}));
+    const { supabase } = jest.requireMock('../../../shared/services/supabaseClient');
+    supabase.auth.signOut = jest.fn().mockResolvedValue({ error: null });
+    await act(async () => {
+      await first.result.current.signOutAccount();
+    });
+    first.unmount();
+
+    const { result, unmount } = await openApp();
+
+    expect(result.current.activeProfile?.streak).toBe(1);
+    unmount();
+  });
 });

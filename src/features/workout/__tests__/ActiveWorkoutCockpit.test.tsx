@@ -120,6 +120,20 @@ describe('ActiveWorkoutCockpit (Ticket 03)', () => {
     });
   });
 
+  it('treino vazio: Finalizar avisa em vez de concluir', () => {
+    const onComplete = jest.fn();
+    render(
+      <ActiveWorkoutTop routineName="Push Day" broPointsEarned={50} isEmpty onMinimize={jest.fn()} onDiscard={jest.fn()} onComplete={onComplete} />
+    );
+
+    fireEvent.click(screen.getByText('Finalizar'));
+
+    expect(screen.getByText('Treino vazio')).toBeTruthy();
+    expect(onComplete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Cancelar'));
+    expect(screen.queryByText('Treino vazio')).toBeNull();
+  });
+
   describe('SetRegisterForm', () => {
     const exercise: ExerciseDefinition = {
       id: 'ex-1',

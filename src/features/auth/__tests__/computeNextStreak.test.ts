@@ -14,6 +14,10 @@ describe('computeNextStreak (issue #43)', () => {
     expect(computeNextStreak('2026-11-13', '2026-11-15', 10)).toBe(1);
   });
 
+  it('vai para 1 quando a data é de hoje mas o streak está zerado', () => {
+    expect(computeNextStreak('2026-11-15', '2026-11-15', 0)).toBe(1);
+  });
+
   it('começa em 1 quando não há treino anterior', () => {
     expect(computeNextStreak(undefined, '2026-11-15', 0)).toBe(1);
     expect(computeNextStreak(null, '2026-11-15', 5)).toBe(1);

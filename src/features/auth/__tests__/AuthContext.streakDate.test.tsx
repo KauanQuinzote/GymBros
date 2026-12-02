@@ -139,4 +139,15 @@ describe('AuthContext - data local do streak (issue #41)', () => {
     expect(result.current.activeProfile?.streak).toBe(3);
     expect(mockUpdate).toHaveBeenCalledTimes(1);
   });
+
+  it('conta o treino que passa da meia-noite no dia em que começou', async () => {
+    setNow('2026-11-03T03:30:00Z'); // 00:30 de 03/11 em São Paulo; começou 23:30 de 02/11
+    const { result } = await renderLoggedIn({ streak: 4, last_workout_date: '2026-11-01' });
+
+    await act(async () => {
+      await result.current.incrementStreak(new Date('2026-11-03T02:30:00Z'));
+    });
+
+    expect(mockUpdate).toHaveBeenCalledWith({ streak: 5, last_workout_date: '2026-11-02' });
+  });
 });

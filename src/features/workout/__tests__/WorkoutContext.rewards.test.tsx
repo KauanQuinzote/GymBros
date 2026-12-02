@@ -123,5 +123,27 @@ describe('WorkoutContext - pontuaÃ§Ã£o do treino', () => {
     expect(addBroPoints).toHaveBeenCalledTimes(1);
     expect(addBroPoints).toHaveBeenCalledWith(185);
     expect(incrementStreak).toHaveBeenCalledTimes(1);
+    // Dia em que o treino começou, não o da conclusão
+    expect(incrementStreak).toHaveBeenCalledWith(expect.any(Date));
+  });
+
+  it('treino vazio não dá pontos nem conta na sequência, e a sessão é encerrada', async () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <WorkoutProvider>{children}</WorkoutProvider>
+    );
+    const { result } = renderHook(() => useWorkout(), { wrapper });
+
+    await act(async () => {
+      await result.current.startWorkout(routine);
+    });
+    let finishResult = { broPointsEarned: -1 };
+    await act(async () => {
+      finishResult = await result.current.finishWorkout();
+    });
+
+    expect(finishResult.broPointsEarned).toBe(0);
+    expect(addBroPoints).not.toHaveBeenCalled();
+    expect(incrementStreak).not.toHaveBeenCalled();
+    expect(result.current.activeSession).toBeNull();
   });
 });

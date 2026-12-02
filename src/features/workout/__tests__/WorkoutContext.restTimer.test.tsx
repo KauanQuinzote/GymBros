@@ -31,6 +31,7 @@ jest.mock('../../../shared/services/storage', () => ({
     getRestTimerSettings: jest.fn(),
     saveRestTimerSettings: jest.fn(),
     saveSession: jest.fn().mockResolvedValue(undefined),
+    saveSetLog: jest.fn().mockResolvedValue(undefined),
     getRoutines: jest.fn().mockResolvedValue([]),
     getLastExerciseLog: jest.fn().mockResolvedValue(null),
   },
@@ -150,6 +151,7 @@ describe('WorkoutContext - rest timer feedback', () => {
         exercises: [],
       });
     });
+    await act(async () => { await result.current.logSet('Supino', 60, 10); });
     act(() => result.current.startRestTimer(1));
     jest.mocked(LocalStorageService.saveSession).mockImplementationOnce(
       () =>
