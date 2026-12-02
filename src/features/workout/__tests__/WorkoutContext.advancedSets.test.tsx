@@ -106,7 +106,7 @@ describe('WorkoutContext - séries avançadas (issue #9)', () => {
       loadProfiles: jest.fn().mockResolvedValue(undefined),
       refreshProfiles: jest.fn().mockResolvedValue(undefined),
       trackPresenceStatus: jest.fn().mockResolvedValue(undefined),
-      setPresenceScope: jest.fn(),
+      setPresenceScopes: jest.fn(),
       isLoading: false,
     });
   });

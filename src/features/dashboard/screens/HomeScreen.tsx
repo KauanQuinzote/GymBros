@@ -19,7 +19,7 @@ interface HomeScreenProps {
 export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigateToWorkout, onNavigateToChilling }) => {
   const { activeProfile, profiles, onlineBros, logout } = useAuth();
   const { activeSession, routines, startWorkout } = useWorkout();
-  const { memberIds } = useCommunity();
+  const { memberIds, activeCommunity } = useCommunity();
 
   if (!activeProfile) return null;
 
@@ -42,7 +42,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigateToWorkout, onN
             }}
           />
           <CommunityEmptyState />
-          <LeaderboardCard profiles={communityProfiles} activeProfile={activeProfile} onlineIds={onlineIds} />
+          <LeaderboardCard profiles={communityProfiles} activeProfile={activeProfile} onlineIds={onlineIds} communityName={activeCommunity?.name} />
           <NeonBroPresenceWidget onNavigateToChilling={onNavigateToChilling} />
         </View>
       </ScrollView>

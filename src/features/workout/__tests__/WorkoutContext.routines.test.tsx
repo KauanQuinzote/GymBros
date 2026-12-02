@@ -89,7 +89,7 @@ describe('WorkoutContext - criaÃ§Ã£o de ficha', () => {
       signInWithEmail: jest.fn().mockResolvedValue(undefined),
       signUpWithEmail: jest.fn().mockResolvedValue(undefined),
       signOutAccount: jest.fn().mockResolvedValue(undefined),
-      setPresenceScope: jest.fn(),
+      setPresenceScopes: jest.fn(),
       isLoading: false,
     });
   });

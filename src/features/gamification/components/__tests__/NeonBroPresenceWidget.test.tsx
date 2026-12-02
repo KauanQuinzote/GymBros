@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { NeonBroPresenceWidget } from '../NeonBroPresenceWidget';
 import { useAuth, BroPresenceState } from '../../../auth/context/AuthContext';
 import { useWorkout } from '../../../workout/context/WorkoutContext';
@@ -14,11 +14,11 @@ jest.mock('../../../workout/context/WorkoutContext', () => ({
 }));
 jest.mock('../../../communities', () => ({
   useCommunity: jest.fn(),
-  scopeToCommunity: jest.requireActual('../../../communities/domain/scopeToCommunity').scopeToCommunity,
 }));
 jest.mock('lucide-react-native', () => ({
   Activity: () => null,
   Minus: () => null,
+  Check: () => null,
   Dumbbell: () => null,
   UserCheck: () => null,
   Zap: () => null,
@@ -32,10 +32,24 @@ const mockedUseAuth = useAuth as jest.MockedFunction<typeof useAuth>;
 const mockedUseWorkout = useWorkout as jest.MockedFunction<typeof useWorkout>;
 const mockedUseCommunity = useCommunity as jest.MockedFunction<typeof useCommunity>;
 
+const selectCommunity = jest.fn().mockResolvedValue(undefined);
+/** Comunidades por nome -> ids dos membros; a primeira da lista `active` é a ativa. */
+const communityContext = (groups: Record<string, string[]>, active = Object.keys(groups)[0]) => {
+  const communities = Object.keys(groups).map((name) => ({ id: name, name }));
+  return {
+    communities,
+    activeCommunity: communities.find((item) => item.name === active),
+    membersByCommunity: Object.fromEntries(
+      Object.entries(groups).map(([name, ids]) => [name, ids.map((user_id) => ({ user_id }))])
+    ),
+    selectCommunity,
+  } as any;
+};
+
 describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedUseCommunity.mockReturnValue({ memberIds: new Set(['user-1', 'bro-2', 'bro-3']), activeCommunity: { id: 'c-1', name: 'Bros da UNIFESP' } } as any);
+    mockedUseCommunity.mockReturnValue(communityContext({ 'Bros da UNIFESP': ['user-1', 'bro-2', 'bro-3'] }));
     mockedUseWorkout.mockReturnValue({
       activeSession: null,
       partnerActiveSession: null,
@@ -94,7 +108,7 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
       signInWithEmail: jest.fn().mockResolvedValue(undefined),
       signUpWithEmail: jest.fn().mockResolvedValue(undefined),
       signOutAccount: jest.fn().mockResolvedValue(undefined),
-      setPresenceScope: jest.fn(),
+      setPresenceScopes: jest.fn(),
       isLoading: false,
     });
 
@@ -151,7 +165,7 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
       signInWithEmail: jest.fn().mockResolvedValue(undefined),
       signUpWithEmail: jest.fn().mockResolvedValue(undefined),
       signOutAccount: jest.fn().mockResolvedValue(undefined),
-      setPresenceScope: jest.fn(),
+      setPresenceScopes: jest.fn(),
       isLoading: false,
     });
 
@@ -174,7 +188,7 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
       { id: 'bro-2', name: 'Lucas Bro', initials: 'LB', avatar_color: '#0A84FF',  bro_points: 50, streak: 1 },
       { id: 'outsider', name: 'Pedro Fora', initials: 'PF', avatar_color: '#00FF66', bro_points: 10, streak: 0 },
     ];
-    mockedUseCommunity.mockReturnValue({ memberIds: new Set(['user-1', 'bro-2']) } as any);
+    mockedUseCommunity.mockReturnValue(communityContext({ Bros: ['user-1', 'bro-2'] }));
     mockedUseAuth.mockReturnValue({
       activeProfile: mockProfiles[0],
       partnerProfile: null,
@@ -196,7 +210,7 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
       id: `off-${i}`, name: `Off${i} Bro`, initials: `O${i}`, avatar_color: '#0A84FF', bro_points: 0, streak: 0,
     }));
     const on = { id: 'on', name: 'Lucas Bro', initials: 'LB', avatar_color: '#0A84FF', bro_points: 0, streak: 0 };
-    mockedUseCommunity.mockReturnValue({ memberIds: new Set(['on', ...offline.map((p) => p.id)]) } as any);
+    mockedUseCommunity.mockReturnValue(communityContext({ Bros: ['on', ...offline.map((p) => p.id)] }));
     mockedUseAuth.mockReturnValue({
       activeProfile: { id: 'user-1' }, partnerProfile: null, profiles: [...offline, on],
       isPartnerOnline: false, partnerStatus: 'OFFLINE',
@@ -213,5 +227,56 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
     expect(screen.getByText('Off5')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Recolher outros bros'));
     expect(screen.queryByText('Off5')).toBeNull();
+  });
+
+  describe('várias comunidades', () => {
+    const bro = (id: string, name: string) => ({ id, name, initials: name[0], avatar_color: '#0A84FF', bro_points: 0, streak: 0 });
+    const online = (id: string, name: string) => ({ user_id: id, user_name: name, initials: name[0], status: 'ONLINE', updated_at: '' });
+    const renderGroups = (onNavigate = jest.fn()) => {
+      mockedUseCommunity.mockReturnValue(
+        communityContext({ Alpha: ['me', 'ana'], Beta: ['me', 'ana', 'bia'], Sozinho: ['me'] }, 'Beta')
+      );
+      mockedUseAuth.mockReturnValue({
+        activeProfile: { id: 'me' }, partnerProfile: null, isPartnerOnline: false, partnerStatus: 'OFFLINE',
+        profiles: [bro('me', 'Eu'), bro('ana', 'Ana'), bro('bia', 'Bia')],
+        onlineBros: [online('ana', 'Ana'), online('bia', 'Bia')],
+      } as any);
+      render(<NeonBroPresenceWidget onNavigateToChilling={onNavigate} />);
+      return onNavigate;
+    };
+
+    it('mostra um bloco por comunidade, em ordem fixa, cada um com seus membros', () => {
+      renderGroups();
+      const cards = screen.getAllByTestId('community-presence-card').map((c) => c.textContent);
+      expect(cards).toHaveLength(3);
+      expect(cards[2]).toContain('Só você por aqui ainda.');
+      expect(cards[0]).toContain('Alpha');
+      expect(cards[0]).not.toContain('Bia');
+      expect(cards[1]).toContain('Beta');
+      expect(cards[1]).toContain('Bia');
+    });
+
+    it('com uma única comunidade e sem outros membros não mostra bloco', () => {
+      mockedUseCommunity.mockReturnValue(communityContext({ Sozinho: ['me'] }));
+      mockedUseAuth.mockReturnValue({ activeProfile: { id: 'me' }, profiles: [bro('me', 'Eu')], onlineBros: [] } as any);
+      render(<NeonBroPresenceWidget />);
+      expect(screen.queryByTestId('community-presence-card')).toBeNull();
+    });
+
+    it('tocar no título troca a comunidade ativa; na já ativa não faz nada', () => {
+      renderGroups();
+      fireEvent.click(screen.getByLabelText('Beta, comunidade ativa'));
+      expect(selectCommunity).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText('Alpha'));
+      expect(selectCommunity).toHaveBeenCalledWith('Alpha');
+    });
+
+    it('provocar alguém de outra comunidade troca a comunidade ativa antes de ir ao Chilling', async () => {
+      const onNavigate = renderGroups();
+      fireEvent.click(screen.getAllByText('Ana')[0]);
+      fireEvent.click(screen.getByText(/provoca/i));
+      await waitFor(() => expect(onNavigate).toHaveBeenCalled());
+      expect(selectCommunity).toHaveBeenCalledWith('Alpha');
+    });
   });
 });

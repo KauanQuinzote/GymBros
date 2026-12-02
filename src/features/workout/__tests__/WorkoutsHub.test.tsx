@@ -111,7 +111,7 @@ describe('Ticket 02: Workouts Hub UI (WorkoutsScreen)', () => {
       loadProfiles: jest.fn(),
       refreshProfiles: jest.fn().mockResolvedValue(undefined),
       trackPresenceStatus: jest.fn(),
-      setPresenceScope: jest.fn(),
+      setPresenceScopes: jest.fn(),
       isLoading: false,
     });
 
@@ -378,7 +378,7 @@ describe('[Cyclomatic Coverage] WorkoutsHub', () => {
       loadProfiles: jest.fn(),
       refreshProfiles: jest.fn().mockResolvedValue(undefined),
       trackPresenceStatus: jest.fn(),
-      setPresenceScope: jest.fn(),
+      setPresenceScopes: jest.fn(),
       isLoading: false,
       ...authOverrides,
     });
