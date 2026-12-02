@@ -27,6 +27,7 @@ jest.mock('./src/features/auth', () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,
   useAuth: () => jest.requireMock('./src/features/auth/context/AuthContext').useAuth(),
   ProfileSelectScreen: () => null,
+  PasswordRecoveryGate: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock('./src/shared/services/supabaseClient', () => ({ isSupabaseConfigured: false, supabase: null }));
 jest.mock('./src/shared/services/notifications', () => ({ NotificationService: { init: jest.fn().mockResolvedValue(true) } }));

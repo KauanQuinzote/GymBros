@@ -34,6 +34,7 @@ jest.mock('./src/features/auth', () => {
     }),
 
     ProfileSelectScreen: () => null,
+    PasswordRecoveryGate: ({ children }: { children: React.ReactNode }) => children,
   };
 });
 

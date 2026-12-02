@@ -23,6 +23,7 @@ import {
   markPendingStats,
 } from '../services/pendingProfileStats';
 import { toLocalDateString } from '../../../shared/utils/localDate';
+import { classifySignup } from '../services/accountRecovery';
 import { computeNextStreak } from '../domain/computeNextStreak';
 import { mergeRefreshedProfiles, toBroProfile } from '../domain/mergeRefreshedProfiles';
 
@@ -593,7 +594,7 @@ const signInWithEmail = async (
     const emailRedirectTo =
       Platform.OS !== 'web' ? 'gymbros://' : undefined;
 
-    const { error } = await supabase.auth.signUp({
+    const { data: signup, error } = await supabase.auth.signUp({
       email: data.email.trim().toLowerCase(),
       password: data.password,
       options: {
@@ -606,6 +607,9 @@ const signInWithEmail = async (
       },
     });
 
+    if (classifySignup(signup?.user ?? null, error) === 'existing') {
+      throw new Error('ACCOUNT_ALREADY_EXISTS');
+    }
     if (error) throw error;
   };
 
