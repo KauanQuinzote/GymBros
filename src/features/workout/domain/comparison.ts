@@ -18,6 +18,7 @@ export const COMPARISON_METRICS = [
   'avg_duration_min',
   'sets_per_workout',
   'leg_progress_pct',
+  'current_streak_days',
   'best_streak_days',
   'cardio_minutes',
 ] as const;
@@ -51,7 +52,8 @@ const localDay = (iso: string) => {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 };
 
-const bestStreak = (sessions: SessionWithLogs[]) => {
+/** Sequências de dias seguidos com treino: a maior e a que termina no último dia treinado. */
+const streaks = (sessions: SessionWithLogs[]) => {
   const days = [...new Set(sessions.map((d) => localDay(d.session.started_at)))].sort((a, b) => a - b);
   let best = 0;
   let run = 0;
@@ -59,7 +61,7 @@ const bestStreak = (sessions: SessionWithLogs[]) => {
     run = i > 0 && Math.round((day - days[i - 1]) / DAY_MS) === 1 ? run + 1 : 1;
     best = Math.max(best, run);
   });
-  return best;
+  return { best, last: run, lastDay: days[days.length - 1] ?? null };
 };
 
 const bestOneRepMaxByLegExercise = (sessions: SessionWithLogs[], muscles: Map<string, string>) => {
@@ -73,7 +75,7 @@ const bestOneRepMaxByLegExercise = (sessions: SessionWithLogs[], muscles: Map<st
   return best;
 };
 
-/** As 6 métricas do usuário; `null` onde ele não entra na referência (ver spec). */
+/** As 7 métricas do usuário; `null` onde ele não entra na referência (ver spec). */
 export function computeComparisonMetrics(sessions: SessionWithLogs[], routines: WorkoutRoutine[], now: Date): Record<ComparisonMetric, number | null> {
   const done = sessions.filter((d) => d.session.status === 'completed');
   const end = now.getTime();
@@ -94,6 +96,11 @@ export function computeComparisonMetrics(sessions: SessionWithLogs[], routines: 
   const legDeltas = [...after].filter(([name]) => (before.get(name) ?? 0) > 0).map(([name, v]) => ((v - before.get(name)!) / before.get(name)!) * 100);
   const legMedian = median(legDeltas);
 
+  // Sequência atual: continua viva se o último treino foi hoje ou ontem (mesma regra do perfil).
+  const s = streaks(done);
+  const today = localDay(now.toISOString());
+  const current = s.lastDay === null ? null : Math.round((today - s.lastDay) / DAY_MS) <= 1 ? s.last : 0;
+
   const cardio = win.reduce((sum, d) => sum + (d.session.cardio_summary?.total_minutes ?? 0), 0);
   const avgDuration = avg(durations);
   const avgSets = avg(setCounts);
@@ -103,7 +110,8 @@ export function computeComparisonMetrics(sessions: SessionWithLogs[], routines: 
     avg_duration_min: avgDuration === null ? null : Math.round(avgDuration),
     sets_per_workout: avgSets === null ? null : round1(avgSets),
     leg_progress_pct: legMedian === null ? null : round1(legMedian),
-    best_streak_days: done.length ? bestStreak(done) : null,
+    current_streak_days: current,
+    best_streak_days: done.length ? s.best : null,
     cardio_minutes: win.length && cardio > 0 ? Math.round(cardio) : null,
   };
 }
@@ -146,6 +154,7 @@ const METRIC_COPY: Record<ComparisonMetric, { title: string; format: (v: number)
   avg_duration_min: { title: 'Duração média do treino', format: (v) => `${num(v)} min`, high: 'com treinos mais longos', low: 'com treinos mais curtos', empty: 'Sem treinos com duração registrada' },
   sets_per_workout: { title: 'Séries por treino', format: num, high: 'com mais séries por treino', low: 'com menos séries por treino', empty: 'Sem séries registradas nas últimas 4 semanas' },
   leg_progress_pct: { title: 'Evolução em pernas', format: (v) => `${v > 0 ? '+' : ''}${num(v)}%`, high: 'que mais evoluíram em pernas', low: 'que menos evoluíram em pernas', empty: 'Treine pernas nas últimas 8 semanas para comparar' },
+  current_streak_days: { title: 'Sequência atual', format: (v) => `${num(v)} ${v === 1 ? 'dia' : 'dias'}`, high: 'com as maiores sequências agora', low: 'com as menores sequências agora', empty: 'Sem treinos concluídos' },
   best_streak_days: { title: 'Maior sequência', format: (v) => `${num(v)} ${v === 1 ? 'dia' : 'dias'}`, high: 'com as maiores sequências', low: 'com as menores sequências', empty: 'Sem treinos concluídos' },
   cardio_minutes: { title: 'Tempo de cardio', format: (v) => `${num(v)} min`, high: 'que mais fazem cardio', low: 'que menos fazem cardio', empty: 'Sem cardio nas últimas 4 semanas' },
 };

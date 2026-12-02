@@ -7,7 +7,7 @@ A tela de Evolução responde "estou ficando mais forte?" olhando só para o pr�
 ## Decisões
 
 - Alternador no topo da Evolução: **Meu progresso** (tela atual, sem mudanças) e **Comparar** (nova).
-- Janela fixa: **últimas 4 semanas (28 dias)**, exceto "Maior sequência", que é o histórico todo. O filtro de período da Evolução não vale para a comparação.
+- Janela fixa: **últimas 4 semanas (28 dias)**, exceto as sequências: a atual termina hoje ou ontem e a maior olha o histórico todo. O filtro de período da Evolução não vale para a comparação.
 - Duas referências, lado a lado em cada métrica:
   - **Seu grupo**: membros da comunidade ativa.
   - **Todos os usuários**: todos os perfis do app.
@@ -22,6 +22,7 @@ A tela de Evolução responde "estou ficando mais forte?" olhando só para o pr�
 | Duração média | média de `ended_at - started_at`, só treinos de 5 a 240 min | ativos com duração válida |
 | Séries por treino | média de séries de trabalho (sem aquecimento e feeder) por treino com pelo menos 1 série | ativos com séries |
 | Evolução em pernas | mediana, entre os exercícios de perna feitos nas duas janelas, da variação % do melhor 1RM estimado (Epley) dos últimos 28 dias contra os 28 anteriores | ativos com perna nas duas janelas |
+| Sequência atual | dias seguidos com treino concluído terminando hoje ou ontem; 0 se a sequência quebrou (mesma regra do perfil) | ativos |
 | Maior sequência | maior número de dias seguidos com treino concluído, no histórico todo | ativos |
 | Tempo de cardio | soma de `duration_minutes` do cardio nos 28 dias | ativos com cardio > 0 |
 

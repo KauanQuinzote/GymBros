@@ -117,6 +117,18 @@ describe('computeComparisonMetrics', () => {
     expect(computeComparisonMetrics(data, routines, NOW).best_streak_days).toBe(4);
   });
 
+  it('should count the current streak ending today or yesterday', () => {
+    const data = [session(10, []), session(3, []), session(2, []), session(1, [])];
+    expect(computeComparisonMetrics(data, routines, NOW).current_streak_days).toBe(3);
+    expect(computeComparisonMetrics([...data, session(0, [])], routines, NOW).current_streak_days).toBe(4);
+  });
+
+  it('should reset the current streak after a missed day', () => {
+    const data = [session(5, []), session(4, []), session(2, [])];
+    expect(computeComparisonMetrics(data, routines, NOW).current_streak_days).toBe(0);
+    expect(computeComparisonMetrics([], routines, NOW).current_streak_days).toBeNull();
+  });
+
   it('should sum cardio minutes in the window and return null when there is none', () => {
     const data = [session(1, [], { cardioMinutes: 25 }), session(3, [], { cardioMinutes: 20 }), session(35, [], { cardioMinutes: 60 })];
     expect(computeComparisonMetrics(data, routines, NOW).cardio_minutes).toBe(45);

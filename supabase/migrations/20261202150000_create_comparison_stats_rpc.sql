@@ -5,14 +5,16 @@
 BEGIN;
 
 -- Métricas de cada perfil ativo (1+ treino concluído nos últimos 28 dias).
--- Uso interno: não é exposta ao cliente.
-CREATE OR REPLACE FUNCTION public.comparison_profile_metrics()
+-- Uso interno: não é exposta ao cliente. DROP antes porque o RETURNS TABLE pode mudar.
+DROP FUNCTION IF EXISTS public.comparison_profile_metrics();
+CREATE FUNCTION public.comparison_profile_metrics()
 RETURNS TABLE (
   profile_id UUID,
   workouts_per_week DOUBLE PRECISION,
   avg_duration_min DOUBLE PRECISION,
   sets_per_workout DOUBLE PRECISION,
   leg_progress_pct DOUBLE PRECISION,
+  current_streak_days DOUBLE PRECISION,
   best_streak_days DOUBLE PRECISION,
   cardio_minutes DOUBLE PRECISION
 )
@@ -96,21 +98,27 @@ AS $$
     WHERE cur.is_current AND pre.best > 0
     GROUP BY cur.user_id
   ),
-  -- Maior sequência de dias seguidos, no histórico todo (gaps and islands).
+  -- Sequências de dias seguidos, no histórico todo (gaps and islands).
   days AS (
     SELECT DISTINCT d.user_id, (d.started_at AT TIME ZONE 'America/Sao_Paulo')::DATE AS day FROM done d
   ),
-  streak AS (
-    SELECT g.user_id, max(g.len) AS v
+  islands AS (
+    SELECT x.user_id, count(*) AS len, max(x.day) AS last_day
     FROM (
-      SELECT x.user_id, count(*) AS len
-      FROM (
-        SELECT dd.user_id, dd.day - (row_number() OVER (PARTITION BY dd.user_id ORDER BY dd.day))::INT AS grp
-        FROM days dd
-      ) x
-      GROUP BY x.user_id, x.grp
-    ) g
-    GROUP BY g.user_id
+      SELECT dd.user_id, dd.day, dd.day - (row_number() OVER (PARTITION BY dd.user_id ORDER BY dd.day))::INT AS grp
+      FROM days dd
+    ) x
+    GROUP BY x.user_id, x.grp
+  ),
+  streak AS (
+    SELECT i.user_id, max(i.len) AS v FROM islands i GROUP BY i.user_id
+  ),
+  -- Sequência atual: viva se o último dia treinado foi hoje ou ontem; senão 0.
+  current_streak AS (
+    SELECT i.user_id,
+           CASE WHEN i.last_day >= (now() AT TIME ZONE 'America/Sao_Paulo')::DATE - 1 THEN i.len ELSE 0 END AS v
+    FROM islands i
+    WHERE i.last_day = (SELECT max(i2.last_day) FROM islands i2 WHERE i2.user_id = i.user_id)
   ),
   cardio AS (
     SELECT w.user_id, round(sum(c.duration_minutes)) AS v
@@ -121,12 +129,13 @@ AS $$
   )
   SELECT a.user_id,
          f.v::DOUBLE PRECISION, du.v::DOUBLE PRECISION, se.v::DOUBLE PRECISION,
-         le.v::DOUBLE PRECISION, st.v::DOUBLE PRECISION, ca.v::DOUBLE PRECISION
+         le.v::DOUBLE PRECISION, cs.v::DOUBLE PRECISION, st.v::DOUBLE PRECISION, ca.v::DOUBLE PRECISION
   FROM active a
   LEFT JOIN freq f ON f.user_id = a.user_id
   LEFT JOIN dur du ON du.user_id = a.user_id
   LEFT JOIN sets se ON se.user_id = a.user_id
   LEFT JOIN leg le ON le.user_id = a.user_id
+  LEFT JOIN current_streak cs ON cs.user_id = a.user_id
   LEFT JOIN streak st ON st.user_id = a.user_id
   LEFT JOIN cardio ca ON ca.user_id = a.user_id;
 $$;
@@ -192,6 +201,7 @@ BEGIN
                'avg_duration_min', public.comparison_distribution(array_agg(s.avg_duration_min), max(s.min_n)),
                'sets_per_workout', public.comparison_distribution(array_agg(s.sets_per_workout), max(s.min_n)),
                'leg_progress_pct', public.comparison_distribution(array_agg(s.leg_progress_pct), max(s.min_n)),
+               'current_streak_days', public.comparison_distribution(array_agg(s.current_streak_days), max(s.min_n)),
                'best_streak_days', public.comparison_distribution(array_agg(s.best_streak_days), max(s.min_n)),
                'cardio_minutes', public.comparison_distribution(array_agg(s.cardio_minutes), max(s.min_n))
              )
