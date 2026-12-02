@@ -8,20 +8,25 @@ export interface ActiveWorkoutTopProps {
   routineName: string;
   broPointsEarned: number;
   elapsedText?: string;
+  /** Nenhuma série ou cardio registrado: o treino não pode ser concluído. */
+  isEmpty?: boolean;
   onMinimize: () => void;
   onDiscard: () => void;
   onComplete: () => void;
 }
 
+const EMPTY_MESSAGE = 'Registre pelo menos uma série ou um cardio para o treino contar. Quer descartar este treino?';
+
 export const ActiveWorkoutTop: React.FC<ActiveWorkoutTopProps> = ({
   routineName,
   broPointsEarned,
   elapsedText,
+  isEmpty = false,
   onMinimize,
   onDiscard,
   onComplete,
 }) => {
-  const [discardVisible, setDiscardVisible] = useState(false);
+  const [confirm, setConfirm] = useState<'discard' | 'empty' | null>(null);
 
   return (
     <View className="bg-slate-900 border-b border-slate-800">
@@ -58,7 +63,7 @@ export const ActiveWorkoutTop: React.FC<ActiveWorkoutTopProps> = ({
             accessibilityRole="button"
             accessibilityLabel="Descartar treino"
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl bg-slate-800 hover:bg-slate-700 transition-all duration-300"
-            onPress={() => setDiscardVisible(true)}
+            onPress={() => setConfirm('discard')}
             activeOpacity={0.7}
           >
             <Trash2 className="text-rose-500" size={18} />
@@ -67,7 +72,7 @@ export const ActiveWorkoutTop: React.FC<ActiveWorkoutTopProps> = ({
           <TouchableOpacity
             accessibilityRole="button"
             className="bg-emerald-500 hover:bg-emerald-400 px-4 min-h-[44px] rounded-2xl items-center justify-center transition-all duration-300"
-            onPress={onComplete}
+            onPress={isEmpty ? () => setConfirm('empty') : onComplete}
             activeOpacity={0.8}
           >
             <Text className="text-white font-bold text-xs">Finalizar</Text>
@@ -76,12 +81,12 @@ export const ActiveWorkoutTop: React.FC<ActiveWorkoutTopProps> = ({
       </View>
 
       <ConfirmModal
-        visible={discardVisible}
-        title="Descartar treino?"
-        message="O progresso registrado nesta sessão será perdido."
+        visible={confirm !== null}
+        title={confirm === 'empty' ? 'Treino vazio' : 'Descartar treino?'}
+        message={confirm === 'empty' ? EMPTY_MESSAGE : 'O progresso registrado nesta sessão será perdido.'}
         confirmLabel="Descartar"
-        onCancel={() => setDiscardVisible(false)}
-        onConfirm={() => { setDiscardVisible(false); onDiscard(); }}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => { setConfirm(null); onDiscard(); }}
       />
     </View>
   );

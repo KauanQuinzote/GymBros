@@ -62,6 +62,7 @@ describe('App - celebração de conquistas ao concluir o treino', () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('tab', { name: 'Treinos' }));
     await act(async () => { fireEvent.click(await screen.findByText('Treino livre')); });
+    await act(async () => { fireEvent.click(await screen.findByText('Concluir série')); });
 
     await act(async () => { fireEvent.click(await screen.findByText('Finalizar')); });
 

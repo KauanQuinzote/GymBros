@@ -61,7 +61,8 @@ interface AuthContextType {
 
   logout: () => void;
   addBroPoints: (amount: number) => Promise<void>;
-  incrementStreak: () => Promise<void>;
+  /** Conta o treino no dia local de `workoutDate` (padrão: agora). */
+  incrementStreak: (workoutDate?: Date) => Promise<void>;
 
   loadProfiles: () => Promise<void>;
 
@@ -516,7 +517,7 @@ const signInWithEmail = async (
     throw new Error('PROFILE_NOT_FOUND');
   }
 
-  const mappedProfile: BroProfile = {
+  const serverProfile: BroProfile = {
     id: String(profile.id),
     name: profile.name,
     initials: profile.initials || 'BR',
@@ -526,6 +527,9 @@ const signInWithEmail = async (
     streak: Number(profile.streak) || 0,
     last_workout_date: profile.last_workout_date || undefined,
   };
+  // O que ficou offline vale mais que o servidor (issue #42); o reenvio acontece em loadProfiles.
+  const { merged } = await applyPendingStats([serverProfile]);
+  const mappedProfile = merged[0];
 
   setProfiles((previous) => {
     const updated = previous.some((p) => p.id === mappedProfile.id)
@@ -622,7 +626,10 @@ const signInWithEmail = async (
     setIsPartnerOnline(false);
     setPartnerStatus('OFFLINE');
 
-    await LocalStorageService.saveProfiles([]);
+    // Perfis com pontos/streak ainda não enviados ficam no cache: os valores só existem aqui.
+    const pending = await getPendingStats();
+    const cached = await LocalStorageService.getProfiles();
+    await LocalStorageService.saveProfiles(cached.filter((p) => pending[p.id]?.length));
   };
 
   const logout = () => {
@@ -657,8 +664,8 @@ const signInWithEmail = async (
   const addBroPoints = (amount: number) =>
     updateActiveProfile((current) => ({ bro_points: current.bro_points + amount }));
 
-  const incrementStreak = () => {
-    const today = toLocalDateString();
+  const incrementStreak = (workoutDate: Date = new Date()) => {
+    const today = toLocalDateString(workoutDate);
     return updateActiveProfile((current) => {
       const next = computeNextStreak(current.last_workout_date, today, current.streak);
       return next === null ? null : { streak: next, last_workout_date: today };

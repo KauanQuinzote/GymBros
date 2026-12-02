@@ -8,8 +8,7 @@ import { ActiveWorkoutBanner } from '../components/ActiveWorkoutBanner';
 import { LeaderboardCard } from '../components/LeaderboardCard';
 import { QuickRoutinesList } from '../components/QuickRoutinesList';
 import { HomeHeader } from '../components/home/HomeHeader';
-import { WeekStreakCard } from '../components/home/WeekStreakCard';
-import { useWeekActivity } from '../hooks/useWeekActivity';
+import { HomeStreakSection } from '../components/home/HomeStreakSection';
 
 interface HomeScreenProps {
   onNavigateToWorkout: () => void;
@@ -21,7 +20,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigateToWorkout, onN
   const { activeProfile, profiles, onlineBros, logout } = useAuth();
   const { activeSession, routines, startWorkout } = useWorkout();
   const { memberIds } = useCommunity();
-  const weekDays = useWeekActivity(activeProfile?.id, activeSession?.id);
 
   if (!activeProfile) return null;
 
@@ -34,7 +32,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigateToWorkout, onN
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         <View className="w-full max-w-5xl mx-auto px-4 md:px-6 pt-3 gap-5">
           {activeSession && <ActiveWorkoutBanner session={activeSession} onNavigate={onNavigateToWorkout} />}
-          <WeekStreakCard streak={activeProfile.streak} days={weekDays} />
+          <HomeStreakSection profile={activeProfile} refreshKey={activeSession?.id} />
           <QuickRoutinesList
             routines={routines}
             onSeeAll={onNavigateToWorkout}
