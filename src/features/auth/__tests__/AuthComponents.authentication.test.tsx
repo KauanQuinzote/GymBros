@@ -6,6 +6,11 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ProfileSelectScreen } from '../screens/ProfileSelectScreen';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../../../shared/services/supabaseClient';
+
+jest.mock('../../../shared/services/supabaseClient', () => ({
+  supabase: { auth: { resetPasswordForEmail: jest.fn() } },
+}));
 
 jest.mock('../context/AuthContext', () => ({
   useAuth: jest.fn(),
@@ -102,6 +107,37 @@ describe('Autenticação - cadastro unificado', () => {
         'Cadastro realizado! Verifique seu e-mail para confirmar sua conta. Depois, faça login.'
       )
     ).toBeTruthy();
+  });
+
+  it('redireciona cadastro existente para login e preserva apenas o e-mail', async () => {
+    mockSignUp.mockRejectedValueOnce(new Error('ACCOUNT_ALREADY_EXISTS'));
+    render(<ProfileSelectScreen />);
+    fireEvent.click(screen.getByText('Criar conta'));
+    fireEvent.change(screen.getByPlaceholderText('Nome completo'), { target: { value: 'Ana Silva' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu e-mail'), { target: { value: 'ANA@example.com' } });
+    fireEvent.change(screen.getByPlaceholderText('Sua senha'), { target: { value: 'senha123' } });
+    fireEvent.change(screen.getByPlaceholderText('Confirmar senha'), { target: { value: 'senha123' } });
+    fireEvent.click(screen.getByText('Criar minha conta'));
+
+    expect(await screen.findByText('Já existe uma conta com este e-mail.')).toBeTruthy();
+    expect((screen.getByPlaceholderText('Seu e-mail') as HTMLInputElement).value).toBe('ana@example.com');
+    expect((screen.getByPlaceholderText('Sua senha') as HTMLInputElement).value).toBe('');
+    fireEvent.click(screen.getByText('Esqueci minha senha'));
+    expect((screen.getByPlaceholderText('Seu e-mail') as HTMLInputElement).value).toBe('ana@example.com');
+  });
+
+  it('permite solicitar recuperação ao abrir diretamente o login', async () => {
+    jest.mocked(supabase!.auth.resetPasswordForEmail).mockResolvedValue({ data: {}, error: null });
+    render(<ProfileSelectScreen />);
+    fireEvent.click(screen.getByText('Esqueci minha senha'));
+    fireEvent.change(screen.getByPlaceholderText('Seu e-mail'), { target: { value: 'ANA@example.com' } });
+    fireEvent.click(screen.getByText('Enviar link'));
+
+    expect(await screen.findByText('Enviamos um link para o e-mail informado.')).toBeTruthy();
+    expect(screen.queryByText('Definir nova senha')).toBeNull();
+    expect(supabase!.auth.resetPasswordForEmail).toHaveBeenCalledWith('ana@example.com', {
+      redirectTo: expect.stringContaining('?auth=recovery'),
+    });
   });
 
   it('realiza login com e-mail e senha', async () => {

@@ -23,3 +23,15 @@ export const supabase = isSupabaseConfigured
       },
     })
   : null;
+
+export function createRecoveryClient() {
+  if (!isSupabaseConfigured) return null;
+  return createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: {
+      storageKey: 'gymbros-password-recovery',
+      autoRefreshToken: false,
+      persistSession: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
