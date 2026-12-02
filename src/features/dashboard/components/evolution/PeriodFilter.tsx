@@ -9,7 +9,7 @@ interface PeriodFilterProps {
 }
 
 export const PeriodFilter: React.FC<PeriodFilterProps> = ({ value, onChange }) => (
-  <View accessibilityRole="tablist" className="flex-row bg-slate-900 border border-slate-800 rounded-xl p-1">
+  <View accessibilityRole="tablist" accessibilityLabel="Período" className="flex-row bg-slate-900 border border-slate-800 rounded-xl p-1">
     {ANALYTICS_PERIODS.map((p) => {
       const active = p.value === value;
       return (
