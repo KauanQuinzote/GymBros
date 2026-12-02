@@ -25,6 +25,7 @@ Restrição importante: o app **não usa Supabase Auth**. O login é feito por P
 4. **Escopo aplicado no cliente** através de `CommunityContext` (comunidade ativa + `memberIds`) e da função pura `scopeToCommunity`. Pontos filtrados: ranking, widget de presença, seletor de destinatários do Chilling e notificação de início de treino.
 
 5. **Presença por canal de comunidade**: o canal global `bro_presence` passa a ser `presence:community:<id>` quando há comunidade ativa, para que dados de presença não trafeguem para não-membros.
+   - *Atualização (2026-12-02)*: o bro se conecta e publica presença nos canais de **todas** as suas comunidades, não só da ativa, para a Home mostrar um bloco por comunidade. Não-membros continuam sem receber os dados.
 
 6. **Migração dos dados existentes**: a migração cria a comunidade padrão "GymBros Original" e insere todos os perfis existentes como membros, para que nenhum usuário perca visibilidade de seus bros após o deploy.
 

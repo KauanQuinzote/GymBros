@@ -35,6 +35,7 @@ const buildContext = (overrides: Partial<CommunityContextType> = {}): CommunityC
   communities: [],
   activeCommunity: null,
   members: [],
+  membersByCommunity: {},
   memberIds: new Set<string>(),
   isScopeReady: true,
   isLoading: false,

@@ -16,7 +16,7 @@ jest.mock('../../../shared/services/supabaseClient', () => ({
   supabase: null,
 }));
 
-const setPresenceScope = jest.fn();
+const setPresenceScopes = jest.fn();
 
 const renderWith = (repo: InMemoryCommunityRepository) =>
   renderHook(() => useCommunity(), {
@@ -26,14 +26,14 @@ const renderWith = (repo: InMemoryCommunityRepository) =>
 describe('CommunityContext - escopo de membros', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (useAuth as jest.Mock).mockReturnValue({ activeProfile: { id: 'me' }, setPresenceScope });
+    (useAuth as jest.Mock).mockReturnValue({ activeProfile: { id: 'me' }, setPresenceScopes });
   });
 
   it('sem comunidade, o escopo contem apenas o proprio bro', async () => {
     const { result } = renderWith(new InMemoryCommunityRepository());
     await waitFor(() => expect(result.current.isScopeReady).toBe(true));
     expect([...result.current.memberIds]).toEqual(['me']);
-    expect(setPresenceScope).toHaveBeenLastCalledWith(null);
+    expect(setPresenceScopes).toHaveBeenLastCalledWith([]);
   });
 
   it('carrega os membros da comunidade ativa e define o canal de presenca', async () => {
@@ -45,7 +45,25 @@ describe('CommunityContext - escopo de membros', () => {
     await waitFor(() => expect(result.current.isScopeReady).toBe(true));
 
     expect(new Set(result.current.memberIds)).toEqual(new Set(['me', 'bro-2']));
-    expect(setPresenceScope).toHaveBeenLastCalledWith(created.id);
+    expect(setPresenceScopes).toHaveBeenLastCalledWith([created.id]);
+  });
+
+  it('carrega membros e presença de todas as comunidades, sem misturar o escopo', async () => {
+    const repo = new InMemoryCommunityRepository();
+    const a = await repo.create({ name: 'Alpha Bros', created_by: 'me' });
+    const b = await repo.create({ name: 'Beta Bros', created_by: 'me' });
+    await repo.join({ invite_code: b.invite_code, user_id: 'only-in-b' });
+
+    const { result } = renderWith(repo);
+    await waitFor(() => expect(result.current.membersByCommunity[b.id]).toHaveLength(2));
+
+    expect(setPresenceScopes).toHaveBeenLastCalledWith([a.id, b.id]);
+    expect(result.current.activeCommunity?.id).toBe(a.id);
+    expect([...result.current.memberIds]).toEqual(['me']);
+
+    await act(() => result.current.leaveCommunity(b.id));
+    expect(setPresenceScopes).toHaveBeenLastCalledWith([a.id]);
+    expect(result.current.membersByCommunity[b.id]).toBeUndefined();
   });
 
   it('ao trocar de comunidade nunca expoe os membros da anterior', async () => {
@@ -72,7 +90,7 @@ describe('CommunityContext - escopo de membros', () => {
   describe('atualização de membros (issue #66)', () => {
     const refreshProfiles = jest.fn().mockResolvedValue(undefined);
     beforeEach(() => {
-      (useAuth as jest.Mock).mockReturnValue({ activeProfile: { id: 'me' }, setPresenceScope, refreshProfiles });
+      (useAuth as jest.Mock).mockReturnValue({ activeProfile: { id: 'me' }, setPresenceScopes, refreshProfiles });
     });
 
     it('ao entrar em uma comunidade recarrega os perfis dos membros', async () => {

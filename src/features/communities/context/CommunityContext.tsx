@@ -10,7 +10,10 @@ const ACTIVE_COMMUNITY_KEY = '@gymbros_active_community';
 export interface CommunityContextType {
   communities: Community[];
   activeCommunity: Community | null;
+  /** Membros da comunidade ativa. */
   members: CommunityMember[];
+  /** Membros de cada comunidade do bro (as ainda não carregadas ficam de fora). */
+  membersByCommunity: Record<string, CommunityMember[]>;
   /** Ids visiveis no escopo atual. Sem comunidade ativa, apenas o proprio bro. */
   memberIds: ReadonlySet<string>;
   /** true quando a lista de comunidades e os membros da comunidade ativa ja foram carregados. */
@@ -38,16 +41,15 @@ interface CommunityProviderProps {
 }
 
 export const CommunityProvider: React.FC<CommunityProviderProps> = ({ children, repository }) => {
-  const { activeProfile, setPresenceScope, refreshProfiles } = useAuth();
+  const { activeProfile, setPresenceScopes, refreshProfiles } = useAuth();
   const repo = useMemo(() => repository ?? createCommunityRepository(), [repository]);
   const [communities, setCommunities] = useState<Community[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [members, setMembers] = useState<CommunityMember[]>([]);
-  /** Comunidade a que `members` pertence; evita usar a lista de outra comunidade durante a troca. */
-  const [membersOf, setMembersOf] = useState<string | null>(null);
-  const [membersError, setMembersError] = useState(false);
-  const activeIdRef = useRef<string | null>(null);
-  activeIdRef.current = activeId;
+  const [membersByCommunity, setMembersByCommunity] = useState<Record<string, CommunityMember[]>>({});
+  const [failedIds, setFailedIds] = useState<string[]>([]);
+  const idsKey = communities.map((c) => c.id).join('|');
+  const idsKeyRef = useRef(idsKey);
+  idsKeyRef.current = idsKey;
   const [isLoading, setIsLoading] = useState(true);
   const profileId = activeProfile?.id ?? null;
 
@@ -98,31 +100,37 @@ export const CommunityProvider: React.FC<CommunityProviderProps> = ({ children, 
   }, [refresh]);
 
   const refreshMembers = useCallback(async () => {
-    if (!activeId) return;
-    setMembersError(false);
-    try {
-      const list = await repo.listMembers(activeId);
-      if (activeIdRef.current !== activeId) return;
-      setMembers(list.filter((m, i) => list.findIndex((o) => o.user_id === m.user_id) === i));
-      setMembersOf(activeId);
-    } catch (e) {
-      console.warn('Erro ao carregar membros:', e);
-      if (activeIdRef.current === activeId) setMembersError(true);
-      return;
-    }
+    if (!idsKey) return;
+    const ids = idsKey.split('|');
+    const failed: string[] = [];
+    await Promise.all(
+      ids.map(async (id) => {
+        try {
+          const list = await repo.listMembers(id);
+          if (idsKeyRef.current !== idsKey) return;
+          const unique = list.filter((m, i) => list.findIndex((o) => o.user_id === m.user_id) === i);
+          setMembersByCommunity((prev) => ({ ...prev, [id]: unique }));
+        } catch (e) {
+          console.warn('Erro ao carregar membros:', e);
+          failed.push(id);
+        }
+      })
+    );
+    if (idsKeyRef.current !== idsKey) return;
+    setFailedIds(failed);
     // Quem entrou depois do login ainda não está nos perfis: sem isto aparece como "Bro desconhecido".
-    await refreshProfiles?.();
-  }, [activeId, repo, refreshProfiles]);
+    if (failed.length < ids.length) await refreshProfiles?.();
+  }, [idsKey, repo, refreshProfiles]);
 
   useEffect(() => {
-    setMembers([]);
-    setMembersOf(null);
+    setMembersByCommunity({});
+    setFailedIds([]);
     void refreshMembers();
   }, [refreshMembers]);
 
   useEffect(() => {
-    setPresenceScope?.(activeId);
-  }, [activeId, setPresenceScope]);
+    setPresenceScopes?.(idsKey ? idsKey.split('|') : []);
+  }, [idsKey, setPresenceScopes]);
 
   const requireProfile = (): string => {
     if (!profileId) throw new Error('Nenhum bro logado');
@@ -155,7 +163,10 @@ export const CommunityProvider: React.FC<CommunityProviderProps> = ({ children, 
 
   const activeCommunity = communities.find((c) => c.id === activeId) ?? null;
 
-  const membersLoaded = Boolean(activeCommunity) && membersOf === activeCommunity?.id;
+  const activeMembers = activeCommunity ? membersByCommunity[activeCommunity.id] : undefined;
+  const members = useMemo(() => activeMembers ?? [], [activeMembers]);
+  const membersLoaded = activeMembers !== undefined;
+  const membersError = activeCommunity !== null && failedIds.includes(activeCommunity.id);
   const isScopeReady = !isLoading && (!activeCommunity || membersLoaded);
 
   // Sem comunidade (ou enquanto os membros carregam) o escopo e apenas o proprio bro:
@@ -172,6 +183,7 @@ export const CommunityProvider: React.FC<CommunityProviderProps> = ({ children, 
         communities,
         activeCommunity,
         members,
+        membersByCommunity,
         memberIds,
         isScopeReady,
         isLoading,

@@ -10,16 +10,17 @@ interface LeaderboardCardProps {
   profiles: BroProfile[];
   activeProfile: BroProfile;
   onlineIds?: string[];
+  communityName?: string;
   onSeeCommunity?: () => void;
 }
 
 /** Placar em lista (design v2): posição, avatar, nome e pontos; a sua linha fica destacada. */
-export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ profiles = [], activeProfile, onlineIds = [], onSeeCommunity }) => {
+export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ profiles = [], activeProfile, onlineIds = [], communityName, onSeeCommunity }) => {
   const sorted = Array.isArray(profiles) && profiles.length ? [...profiles].sort((a, b) => b.bro_points - a.bro_points) : [activeProfile];
 
   return (
     <View>
-      <SectionHeader title="Placar Bro Points" actionLabel={onSeeCommunity ? 'Comunidade' : undefined} onAction={onSeeCommunity} />
+      <SectionHeader title={communityName ? `Placar · ${communityName}` : 'Placar Bro Points'} actionLabel={onSeeCommunity ? 'Comunidade' : undefined} onAction={onSeeCommunity} />
       <View className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
         {sorted.map((p, idx) => {
           const isMe = p.id === activeProfile?.id;

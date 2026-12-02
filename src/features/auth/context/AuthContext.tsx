@@ -23,6 +23,7 @@ import {
   markPendingStats,
 } from '../services/pendingProfileStats';
 import { toLocalDateString } from '../../../shared/utils/localDate';
+import { useBroPresence } from '../hooks/useBroPresence';
 import { computeNextStreak } from '../domain/computeNextStreak';
 import { mergeRefreshedProfiles, toBroProfile } from '../domain/mergeRefreshedProfiles';
 
@@ -75,19 +76,11 @@ interface AuthContextType {
     extra?: Partial<BroPresenceState>
   ) => Promise<void>;
 
-  setPresenceScope: (communityId: string | null) => void;
+  /** Comunidades em que a presença é publicada e acompanhada. */
+  setPresenceScopes: (communityIds: string[]) => void;
 
   isLoading: boolean;
 }
-
-const getPresenceChannelName = (
-  communityId: string | null
-): string =>
-  communityId
-    ? `presence:community:${communityId}`
-    : 'bro_presence';
-
-export const getPresenceChannelNamePublic = getPresenceChannelName;
 
 const STAT_FIELDS: PendingStatField[] = ['bro_points', 'streak', 'last_workout_date'];
 
@@ -147,28 +140,12 @@ export const AuthProvider: React.FC<{
   const profilesRef = useRef<BroProfile[]>([]);
   profilesRef.current = profiles;
   const [activeProfile, setActiveProfile] = useState<BroProfile | null>(null);
-  const [isPartnerOnline, setIsPartnerOnline] = useState(false);
-  const [partnerStatus, setPartnerStatus] =
-    useState<PartnerPresenceStatus>('OFFLINE');
-
-  const [onlineBros, setOnlineBros] = useState<BroPresenceState[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [authUserId, setAuthUserId] = useState<string | null>(null);
   const authUserIdRef = useRef<string | null>(null);
   authUserIdRef.current = authUserId;
 
-  const [presenceScope, setPresenceScope] =
-    useState<string | null>(null);
-
-  const presenceChannelRef = useRef<any>(null);
-
-  const lastTrackedRef = useRef<{
-    status: PartnerPresenceStatus;
-    extra: Partial<BroPresenceState>;
-  } | null>(null);
-
-  const presenceScopeRef = useRef<string | null>(null);
-  presenceScopeRef.current = presenceScope;
+  const [presenceScopes, setPresenceScopes] = useState<string[]>([]);
 
   // Recupera e acompanha a sessão do Supabase Auth.
   useEffect(() => {
@@ -287,9 +264,6 @@ export const AuthProvider: React.FC<{
     } else {
       setProfiles([]);
       setActiveProfile(null);
-      setOnlineBros([]);
-      setIsPartnerOnline(false);
-      setPartnerStatus('OFFLINE');
       setIsLoading(false);
     }
   }, [authUserId]);
@@ -300,179 +274,10 @@ export const AuthProvider: React.FC<{
       ) || null
     : null;
 
-  // Presença em tempo real.
-  useEffect(() => {
-    if (!activeProfile) {
-      setIsPartnerOnline(false);
-      setPartnerStatus('OFFLINE');
-      return;
-    }
-
-    let presenceChannel: any = null;
-
-    const subscribedScope = presenceScope;
-
-    setOnlineBros([]);
-
-    if (isSupabaseConfigured && supabase) {
-      presenceChannel = supabase.channel(
-        getPresenceChannelName(presenceScope)
-      );
-
-      presenceChannelRef.current = presenceChannel;
-
-      presenceChannel
-        .on('presence', { event: 'sync' }, () => {
-          const state = presenceChannel.presenceState();
-
-          const collectedBros: BroPresenceState[] = [];
-
-          Object.values(state).forEach((presences: any) => {
-            presences.forEach((p: any) => {
-              if (p.user_id !== activeProfile.id) {
-                const profileMatch = profiles.find(
-                  (profile) => profile.id === p.user_id
-                );
-
-                collectedBros.push({
-                  user_id: p.user_id,
-                  user_name:
-                    p.user_name ||
-                    profileMatch?.name ||
-                    'Bro',
-                  avatar_color: profileMatch?.avatar_color,
-                  initials:
-                    profileMatch?.initials ||
-                    (p.user_name
-                      ? p.user_name.slice(0, 2).toUpperCase()
-                      : 'BR'),
-                  status: p.status || 'ONLINE',
-                  routine_name: p.routine_name,
-                  current_exercise: p.current_exercise,
-                  current_weight_kg: p.current_weight_kg,
-                  current_set: p.current_set,
-                  updated_at:
-                    p.updated_at || new Date().toISOString(),
-                });
-              }
-            });
-          });
-
-          setOnlineBros(collectedBros);
-
-          if (partnerProfile) {
-            const partnerPresence = collectedBros.find(
-              (bro) => bro.user_id === partnerProfile.id
-            );
-
-            if (partnerPresence) {
-              setIsPartnerOnline(true);
-              setPartnerStatus(partnerPresence.status);
-            } else {
-              setIsPartnerOnline(false);
-              setPartnerStatus('OFFLINE');
-            }
-          }
-        })
-        .subscribe(async (status: string) => {
-          if (status === 'SUBSCRIBED') {
-            const last = lastTrackedRef.current;
-
-            const trackPayload = {
-              user_id: activeProfile.id,
-              user_name: activeProfile.name,
-              ...(last?.extra ?? {}),
-              status: last?.status ?? 'ONLINE',
-              updated_at: new Date().toISOString(),
-            };
-
-            await presenceChannel.track(trackPayload);
-
-            try {
-              if (supabase?.functions) {
-                await supabase.functions.invoke(
-                  'presence-logger',
-                  { body: trackPayload }
-                );
-              }
-            } catch (err) {
-              console.warn(
-                'Presence logger invocation failed:',
-                err
-              );
-            }
-          }
-        });
-    }
-
-    return () => {
-      if (presenceChannel && supabase) {
-        const isScopeSwitch =
-          presenceScopeRef.current !== subscribedScope;
-
-        if (
-          activeProfile &&
-          supabase.functions &&
-          !isScopeSwitch
-        ) {
-          supabase.functions
-            .invoke('presence-logger', {
-              body: {
-                user_id: activeProfile.id,
-                user_name: activeProfile.name,
-                status: 'OFFLINE',
-                updated_at: new Date().toISOString(),
-              },
-            })
-            .catch((err) =>
-              console.warn(
-                'Offline presence logger invocation failed:',
-                err
-              )
-            );
-        }
-
-        presenceChannel.untrack();
-        supabase.removeChannel(presenceChannel);
-        presenceChannelRef.current = null;
-      }
-    };
-  }, [activeProfile, partnerProfile, presenceScope]);
-
-  // Atualiza o status de presença.
-  const trackPresenceStatus = async (
-    status: PartnerPresenceStatus,
-    extra: Partial<BroPresenceState> = {}
-  ): Promise<void> => {
-    if (!activeProfile) return;
-
-    lastTrackedRef.current = { status, extra };
-
-    if (!presenceChannelRef.current) return;
-
-    try {
-      const payload = {
-        user_id: activeProfile.id,
-        user_name: activeProfile.name,
-        status,
-        ...extra,
-        updated_at: new Date().toISOString(),
-      };
-
-      await presenceChannelRef.current.track(payload);
-
-      if (isSupabaseConfigured && supabase?.functions) {
-        await supabase.functions.invoke('presence-logger', {
-          body: payload,
-        });
-      }
-    } catch (err) {
-      console.warn(
-        'Erro ao atualizar status de presença:',
-        err
-      );
-    }
-  };
+  const { onlineBros, trackPresenceStatus } = useBroPresence(activeProfile, profiles, presenceScopes);
+  const partnerPresence = onlineBros.find((bro) => bro.user_id === partnerProfile?.id);
+  const isPartnerOnline = Boolean(partnerPresence);
+  const partnerStatus: PartnerPresenceStatus = partnerPresence?.status ?? 'OFFLINE';
 
   // Login com e-mail e senha.
 
@@ -623,11 +428,7 @@ const signInWithEmail = async (
     setProfiles([]);
     setAuthUserId(null);
 
-    lastTrackedRef.current = null;
-
-    setOnlineBros([]);
-    setIsPartnerOnline(false);
-    setPartnerStatus('OFFLINE');
+    setPresenceScopes([]);
 
     // Perfis com pontos/streak ainda não enviados ficam no cache: os valores só existem aqui.
     const pending = await getPendingStats();
@@ -636,7 +437,6 @@ const signInWithEmail = async (
   };
 
   const logout = () => {
-    lastTrackedRef.current = null;
     void signOutAccount();
   };
 
@@ -694,7 +494,7 @@ const signInWithEmail = async (
         loadProfiles,
         refreshProfiles,
         trackPresenceStatus,
-        setPresenceScope,
+        setPresenceScopes,
         isLoading,
       }}
     >
