@@ -11,6 +11,7 @@ module.exports = {
   moduleNameMapper: {
     '^react-native$': 'react-native-web',
     '^expo-notifications(.*)$': '<rootDir>/__mocks__/expo-notifications.js',
+    '^expo-haptics$': '<rootDir>/__mocks__/expo-haptics.js',
     '^lucide-react-native$': '<rootDir>/__mocks__/lucide-react-native.js',
     '^react-native-svg$': '<rootDir>/__mocks__/react-native-svg.js',
     '^expo-font$': '<rootDir>/__mocks__/expo-font.js',

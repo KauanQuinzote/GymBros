@@ -154,7 +154,7 @@ describe('WorkoutContext - cardio (issue #10)', () => {
       });
     });
 
-    let finish: Awaited<ReturnType<typeof result.current.finishWorkout>> = { broPointsEarned: 0 };
+    let finish: Awaited<ReturnType<typeof result.current.finishWorkout>> = { broPointsEarned: 0, newAchievements: [], achievementPoints: 0 };
     await act(async () => {
       finish = await result.current.finishWorkout();
     });
@@ -170,7 +170,7 @@ describe('WorkoutContext - cardio (issue #10)', () => {
 
   it('não adiciona cardio_summary quando a sessão não teve cardio', async () => {
     const { result } = await startSession();
-    let finish: Awaited<ReturnType<typeof result.current.finishWorkout>> = { broPointsEarned: 0 };
+    let finish: Awaited<ReturnType<typeof result.current.finishWorkout>> = { broPointsEarned: 0, newAchievements: [], achievementPoints: 0 };
     await act(async () => {
       finish = await result.current.finishWorkout();
     });

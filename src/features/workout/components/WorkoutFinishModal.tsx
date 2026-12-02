@@ -1,22 +1,34 @@
 import React from 'react';
 import { Modal, View, TouchableOpacity } from 'react-native';
 import { Text } from '../../../shared/components/ui';
-import { Award, Zap } from 'lucide-react-native';
+import { Award, Target, Trophy, Zap } from 'lucide-react-native';
+import { Achievement, AchievementStatus } from '../../gamification';
 
 interface WorkoutFinishModalProps {
   visible: boolean;
   earnedPoints: number;
   /** Resumo do cardio realizado no treino (ex.: "Cardio: 30 min · 5 km"). */
   cardioSummaryText?: string;
+  /** Conquistas desbloqueadas por este treino (a celebração aparece depois de fechar). */
+  newAchievements?: Achievement[];
+  achievementPoints?: number;
+  /** Meta mais perto de desbloquear. */
+  nextAchievement?: AchievementStatus | null;
   onConfirm: () => void;
 }
+
+const fmt = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
 export const WorkoutFinishModal: React.FC<WorkoutFinishModalProps> = ({
   visible,
   earnedPoints,
   cardioSummaryText,
+  newAchievements = [],
+  achievementPoints = 0,
+  nextAchievement = null,
   onConfirm,
 }) => {
+  const unlockedCount = newAchievements.length;
   return (
     <Modal visible={visible} transparent animationType="fade">
       <View className="flex-1 bg-slate-950/90 justify-center items-center p-5">
@@ -40,6 +52,28 @@ export const WorkoutFinishModal: React.FC<WorkoutFinishModalProps> = ({
             <Text className="text-emerald-400 text-sm font-semibold text-center mb-4 tabular-nums">
               {cardioSummaryText}
             </Text>
+          )}
+
+          {unlockedCount > 0 && (
+            <View className="w-full flex-row items-center gap-3 bg-slate-950/60 border border-slate-800 rounded-2xl px-4 py-3 mb-3">
+              <Trophy color="#FFD60A" size={20} />
+              <View className="flex-1">
+                <Text className="text-slate-50 text-[15px] font-semibold">
+                  {unlockedCount === 1 ? '1 nova conquista' : `${unlockedCount} novas conquistas`}
+                </Text>
+                {achievementPoints > 0 && <Text className="text-amber-400 text-[13px] font-num">+{achievementPoints} pts de conquistas</Text>}
+              </View>
+            </View>
+          )}
+
+          {nextAchievement && (
+            <View className="w-full flex-row items-center gap-3 px-1 mb-4">
+              <Target color="#94A3B8" size={18} />
+              <Text className="flex-1 text-slate-400 text-[13px]" numberOfLines={1}>{`Próxima: ${nextAchievement.achievement.name}`}</Text>
+              <Text className="text-slate-300 text-[13px] font-num tabular-nums">
+                {`${fmt(nextAchievement.progress)} de ${fmt(nextAchievement.achievement.required_progress)}`}
+              </Text>
+            </View>
           )}
 
           <TouchableOpacity

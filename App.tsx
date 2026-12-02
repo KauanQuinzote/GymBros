@@ -13,6 +13,7 @@ import { FONT_ASSETS } from './src/shared/theme/typography';
 import { BottomTabBar, BottomTabItem } from './src/shared/components/BottomTabBar';
 import { HistoryScreen } from './src/features/history';
 import { ChillingProvider, ChillingScreen, NudgeModal } from './src/features/chilling';
+import { AchievementCelebrationHost } from './src/features/gamification';
 import { Home, Dumbbell, Award, Flame, TrendingUp } from 'lucide-react-native';
 import { NotificationPermissionGate } from './src/shared/components/NotificationPermissionGate';
 import {
@@ -34,6 +35,9 @@ const MainNavigation: React.FC = () => {
   const { activeProfile } = useAuth();
   const { activeSession, isSessionMinimized, partnerActiveSession } = useWorkout();
   const [activeTab, setActiveTab] = useState<TabType>('home');
+  // A sessão vira null ao concluir; isto mantém a tela de treino até o resumo ser fechado.
+  const [isFinishing, setIsFinishing] = useState(false);
+  useEffect(() => setIsFinishing(false), [activeProfile?.id]);
 
   useEffect(() => {
     if (!NotificationService.registerResponseHandler) return;
@@ -47,11 +51,14 @@ const MainNavigation: React.FC = () => {
     return <ProfileSelectScreen />;
   }
 
-  if (activeSession && !isSessionMinimized && activeTab === 'workout') {
+  if (((activeSession && !isSessionMinimized) || isFinishing) && activeTab === 'workout') {
     return (
       <SafeAreaView className="flex-1 bg-slate-950">
         <NudgeModal onReplyPress={() => setActiveTab('chilling')} />
-        <ActiveWorkoutScreen onFinish={() => setActiveTab('home')} />
+        <ActiveWorkoutScreen
+          onFinishingChange={setIsFinishing}
+          onFinish={() => { setIsFinishing(false); setActiveTab('home'); }}
+        />
       </SafeAreaView>
     );
   }
@@ -102,6 +109,8 @@ export default function App() {
             <ChillingProvider>
               <NotificationPermissionGate />
               <MainNavigation />
+              {/* Fora da navegação: trocar de tela não pode perder a fila de celebrações. */}
+              <AchievementCelebrationHost />
             </ChillingProvider>
           </WorkoutProvider>
         </CommunityProvider>
