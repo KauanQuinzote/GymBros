@@ -18,6 +18,7 @@ jest.mock('../../../communities', () => ({
 }));
 jest.mock('lucide-react-native', () => ({
   Activity: () => null,
+  Minus: () => null,
   Dumbbell: () => null,
   UserCheck: () => null,
   Zap: () => null,
@@ -34,7 +35,7 @@ const mockedUseCommunity = useCommunity as jest.MockedFunction<typeof useCommuni
 describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedUseCommunity.mockReturnValue({ memberIds: new Set(['user-1', 'bro-2', 'bro-3']) } as any);
+    mockedUseCommunity.mockReturnValue({ memberIds: new Set(['user-1', 'bro-2', 'bro-3']), activeCommunity: { id: 'c-1', name: 'Bros da UNIFESP' } } as any);
     mockedUseWorkout.mockReturnValue({
       activeSession: null,
       partnerActiveSession: null,
@@ -99,7 +100,7 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
 
     render(<NeonBroPresenceWidget />);
 
-    expect(screen.getByText('COMUNIDADE DOS BROS')).toBeTruthy();
+    expect(screen.getByText('Bros da UNIFESP')).toBeTruthy();
     expect(screen.getByText(/Monstro\(s\)/i)).toBeTruthy();
 
     // Verifica que o prÃ³prio usuÃ¡rio NÃƒO aparece no carrossel de outros bros
@@ -185,7 +186,32 @@ describe('NeonBroPresenceWidget (Stories Inline Community Presence)', () => {
 
     render(<NeonBroPresenceWidget />);
 
+    fireEvent.click(screen.getByText('Outros (1)'));
     expect(screen.getByText('Lucas')).toBeTruthy();
     expect(screen.queryByText('Pedro')).toBeNull();
+  });
+
+  it('empilha os offline em "Outros", limita os discos e abre/recolhe ao tocar', () => {
+    const offline = Array.from({ length: 6 }, (_, i) => ({
+      id: `off-${i}`, name: `Off${i} Bro`, initials: `O${i}`, avatar_color: '#0A84FF', bro_points: 0, streak: 0,
+    }));
+    const on = { id: 'on', name: 'Lucas Bro', initials: 'LB', avatar_color: '#0A84FF', bro_points: 0, streak: 0 };
+    mockedUseCommunity.mockReturnValue({ memberIds: new Set(['on', ...offline.map((p) => p.id)]) } as any);
+    mockedUseAuth.mockReturnValue({
+      activeProfile: { id: 'user-1' }, partnerProfile: null, profiles: [...offline, on],
+      isPartnerOnline: false, partnerStatus: 'OFFLINE',
+      onlineBros: [{ user_id: 'on', user_name: 'Lucas Bro', initials: 'LB', status: 'ONLINE', updated_at: '' }],
+    } as any);
+    render(<NeonBroPresenceWidget />);
+
+    expect(screen.getByText('Lucas')).toBeTruthy();
+    expect(screen.queryByText('Off0')).toBeNull();
+    expect(screen.getAllByTestId('offline-disc')).toHaveLength(4);
+    expect(screen.getByText('+2')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Outros (6)'));
+    expect(screen.getByText('Off5')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Recolher outros bros'));
+    expect(screen.queryByText('Off5')).toBeNull();
   });
 });
