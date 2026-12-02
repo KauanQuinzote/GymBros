@@ -4,6 +4,7 @@ import { AdvancedSetOptions, suggestNextDropWeight } from '../domain/setTypes';
 import { getBisetRoundState } from '../domain/bisetFlow';
 import type { DropDraft } from '../components/DropsetSubsetsEditor';
 import type { BisetPartnerOption } from '../components/AddSetTypeSelectorModal';
+import { formatDecimalInput, parseDecimalInput } from '../utils/workoutFormatters';
 
 type LogSetFn = (name: string, weightKg: number, reps: number, options?: AdvancedSetOptions) => Promise<void>;
 
@@ -18,7 +19,7 @@ interface UseAdvancedSetLoggingArgs {
 export const DROPSET_INVALID_MESSAGE = 'Adicione ao menos um drop com carga e repetições válidas.';
 
 function parseDrops(drops: DropDraft[]): DropsetSubset[] | null {
-  const parsed = drops.map((d) => ({ weight_kg: parseFloat(d.weight), reps: parseInt(d.reps, 10) }));
+  const parsed = drops.map((d) => ({ weight_kg: parseDecimalInput(d.weight), reps: parseInt(d.reps, 10) }));
   const valid = parsed.every((d) => Number.isFinite(d.weight_kg) && d.weight_kg >= 0 && d.reps > 0);
   return valid && parsed.length > 0 ? parsed : null;
 }
@@ -70,9 +71,9 @@ export const useAdvancedSetLogging = ({
 
   const addDrop = useCallback((mainWeight: string, mainReps: string) => {
     setDrops((prev) => {
-      const base = parseFloat(prev.length ? prev[prev.length - 1].weight : mainWeight);
+      const base = parseDecimalInput(prev.length ? prev[prev.length - 1].weight : mainWeight);
       const reps = prev.length ? prev[prev.length - 1].reps : mainReps;
-      return [...prev, { weight: String(suggestNextDropWeight(base)), reps }];
+      return [...prev, { weight: formatDecimalInput(suggestNextDropWeight(base)), reps }];
     });
   }, []);
 

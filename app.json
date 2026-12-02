@@ -36,6 +36,9 @@
       "output": "single",
       "favicon": "./assets/favicon.png"
     },
+    "experiments": {
+      "baseUrl": "/GymBros"
+    },
     "plugins": [
       [
         "expo-image-picker",
