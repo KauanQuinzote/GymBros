@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { Platform } from 'react-native';
 
 import { BroProfile } from '../../../shared/types';
 import { LocalStorageService } from '../../../shared/services/storage';
@@ -582,10 +583,14 @@ const signInWithEmail = async (
       );
     }
 
+    const emailRedirectTo =
+      Platform.OS !== 'web' ? 'gymbros://' : undefined;
+
     const { error } = await supabase.auth.signUp({
       email: data.email.trim().toLowerCase(),
       password: data.password,
       options: {
+        ...(emailRedirectTo ? { emailRedirectTo } : {}),
         data: {
           name: data.name.trim(),
           initials: data.initials,
