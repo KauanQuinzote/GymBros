@@ -50,7 +50,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "build:web": "bash -c 'set -a && [ -f .env ] && . ./.env; set +a && npx expo export --platform web && touch dist/.nojekyll'",
+    "build:web": "bash -c 'set -a && [ -f .env ] && . ./.env; set +a && npx expo export --platform web && touch dist/.nojekyll && mkdir -p dist/apresentação dist/apresentacao && cp Apresentação.html dist/apresentação/index.html && cp Apresentação.html dist/apresentacao/index.html'",
     "deploy:web": "npm run build:web && npx gh-pages -d dist --dotfiles",
     "test": "jest",
     "build:apk": "npx eas-cli build -p android --profile production",
