@@ -35,6 +35,9 @@ const MainNavigation: React.FC = () => {
   const { activeProfile } = useAuth();
   const { activeSession, isSessionMinimized, partnerActiveSession } = useWorkout();
   const [activeTab, setActiveTab] = useState<TabType>('home');
+  // A sessão vira null ao concluir; isto mantém a tela de treino até o resumo ser fechado.
+  const [isFinishing, setIsFinishing] = useState(false);
+  useEffect(() => setIsFinishing(false), [activeProfile?.id]);
 
   useEffect(() => {
     if (!NotificationService.registerResponseHandler) return;
@@ -48,12 +51,14 @@ const MainNavigation: React.FC = () => {
     return <ProfileSelectScreen />;
   }
 
-  if (activeSession && !isSessionMinimized && activeTab === 'workout') {
+  if (((activeSession && !isSessionMinimized) || isFinishing) && activeTab === 'workout') {
     return (
       <SafeAreaView className="flex-1 bg-slate-950">
         <NudgeModal onReplyPress={() => setActiveTab('chilling')} />
-        <AchievementCelebrationHost />
-        <ActiveWorkoutScreen onFinish={() => setActiveTab('home')} />
+        <ActiveWorkoutScreen
+          onFinishingChange={setIsFinishing}
+          onFinish={() => { setIsFinishing(false); setActiveTab('home'); }}
+        />
       </SafeAreaView>
     );
   }
@@ -62,7 +67,6 @@ const MainNavigation: React.FC = () => {
     <SafeAreaView className="flex-1 bg-slate-950">
       <StatusBar barStyle="light-content" />
       <NudgeModal onReplyPress={() => setActiveTab('chilling')} />
-        <AchievementCelebrationHost />
 
       {/* Main Content Area */}
       <View className="flex-1">
@@ -105,6 +109,8 @@ export default function App() {
             <ChillingProvider>
               <NotificationPermissionGate />
               <MainNavigation />
+              {/* Fora da navegação: trocar de tela não pode perder a fila de celebrações. */}
+              <AchievementCelebrationHost />
             </ChillingProvider>
           </WorkoutProvider>
         </CommunityProvider>

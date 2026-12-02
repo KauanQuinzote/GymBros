@@ -17,9 +17,10 @@ import { computeExerciseProgress, parseDecimalInput, resolveSessionExercises } f
 
 interface ActiveWorkoutScreenProps {
   onFinish: () => void;
+  onFinishingChange?: (finishing: boolean) => void;
 }
 
-export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFinish }) => {
+export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFinish, onFinishingChange }) => {
   const {
     activeSession, currentSetLogs, logSet, finishWorkout,
     cancelWorkout, minimizeWorkout, routines, getLastExerciseLog, cardioLogs, logCardio,
@@ -37,8 +38,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({ onFini
     elapsedText, stepWeight, stepRepsCount,
   } = useActiveWorkoutSession(currentExercise, getLastExerciseLog, activeSession?.started_at);
   const { finishResult, complete: handleCompleteWorkout, confirm: handleConfirmFinish } = useWorkoutFinish({
-    finishWorkout,
-    onShowSummary: (result) => { setEarnedPoints(result.broPointsEarned); setFinishModalVisible(true); },
+    finishWorkout, onFinishingChange, onShowSummary: (result) => { setEarnedPoints(result.broPointsEarned); setFinishModalVisible(true); },
     onClose: () => { setFinishModalVisible(false); onFinish(); },
   });
   const advanced = useAdvancedSetLogging({
