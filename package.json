@@ -49,7 +49,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "deploy:web": "npx expo export --platform web && npx gh-pages -d dist",
+    "deploy:web": "npx expo export --platform web && touch dist/.nojekyll && npx gh-pages -d dist --dotfiles",
     "test": "jest",
     "build:apk": "npx eas-cli build -p android --profile production",
     "build:apk:preview": "npx eas-cli build -p android --profile preview",
