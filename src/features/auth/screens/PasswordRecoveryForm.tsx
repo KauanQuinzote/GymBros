@@ -33,7 +33,7 @@ export function PasswordRecoveryForm({ mode, email, initialError, onSubmit, onCl
     setMessage('');
     try {
       await onSubmit(input);
-      if (requesting) setMessage('Enviamos um link para o e-mail informado.');
+      if (requesting) setMessage('Se houver uma conta com esse e-mail, você receberá um link.');
     } catch {
       setMessage(requesting
         ? 'Não foi possível solicitar o link. Tente novamente.'

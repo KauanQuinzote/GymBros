@@ -9,7 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { supabase } from '../../../shared/services/supabaseClient';
 
 jest.mock('../../../shared/services/supabaseClient', () => ({
-  supabase: { auth: { resetPasswordForEmail: jest.fn() } },
+  supabase: { rpc: jest.fn(), auth: { resetPasswordForEmail: jest.fn() } },
 }));
 
 jest.mock('../context/AuthContext', () => ({
@@ -127,17 +127,32 @@ describe('Autenticação - cadastro unificado', () => {
   });
 
   it('permite solicitar recuperação ao abrir diretamente o login', async () => {
+    jest.mocked(supabase!.rpc).mockResolvedValueOnce({ data: true, error: null, success: true, count: null, status: 200, statusText: 'OK' });
     jest.mocked(supabase!.auth.resetPasswordForEmail).mockResolvedValue({ data: {}, error: null });
     render(<ProfileSelectScreen />);
     fireEvent.click(screen.getByText('Esqueci minha senha'));
     fireEvent.change(screen.getByPlaceholderText('Seu e-mail'), { target: { value: 'ANA@example.com' } });
     fireEvent.click(screen.getByText('Enviar link'));
 
-    expect(await screen.findByText('Enviamos um link para o e-mail informado.')).toBeTruthy();
+    expect(await screen.findByText('Se houver uma conta com esse e-mail, você receberá um link.')).toBeTruthy();
     expect(screen.queryByText('Definir nova senha')).toBeNull();
     expect(supabase!.auth.resetPasswordForEmail).toHaveBeenCalledWith('ana@example.com', {
       redirectTo: expect.stringContaining('?auth=recovery'),
     });
+    expect(screen.queryByText('Criar conta')).toBeNull();
+  });
+
+  it('abre o cadastro com o endereço preenchido quando a API confirma que a conta não existe', async () => {
+    jest.mocked(supabase!.rpc).mockResolvedValueOnce({ data: false, error: null, success: true, count: null, status: 200, statusText: 'OK' });
+    render(<ProfileSelectScreen />);
+    fireEvent.click(screen.getByText('Esqueci minha senha'));
+    fireEvent.change(screen.getByPlaceholderText('Seu e-mail'), { target: { value: 'NOVO@example.com' } });
+    fireEvent.click(screen.getByText('Enviar link'));
+    expect(await screen.findByText('E-mail não cadastrado!')).toBeTruthy();
+    expect(supabase!.rpc).toHaveBeenCalledWith('recovery_account_exists', { p_email: 'novo@example.com' });
+    expect(supabase!.auth.resetPasswordForEmail).not.toHaveBeenCalled();
+    expect(screen.getByText('Criar minha conta')).toBeTruthy();
+    expect((screen.getByPlaceholderText('Seu e-mail') as HTMLInputElement).value).toBe('novo@example.com');
   });
 
   it('realiza login com e-mail e senha', async () => {

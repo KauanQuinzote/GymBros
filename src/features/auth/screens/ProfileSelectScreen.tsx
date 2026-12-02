@@ -165,6 +165,18 @@ export const ProfileSelectScreen: React.FC<Props> = ({
           onSubmit={async (address) => {
             if (!supabase) throw new Error('Supabase não configurado.');
             const redirectTo = recoveryRedirect(Platform.OS === 'web' ? window.location.href : undefined);
+            const { data: exists, error: lookupError } = await supabase.rpc('recovery_account_exists', { p_email: address });
+            if (lookupError || typeof exists !== 'boolean') throw lookupError ?? new Error('Resposta inválida.');
+            if (!exists) {
+              setEmail(address);
+              setPassword('');
+              setConfirmPassword('');
+              setMessage('');
+              setError('E-mail não cadastrado!');
+              setIsRegistering(true);
+              setIsRecovering(false);
+              return;
+            }
             const { error: requestError } = await supabase.auth.resetPasswordForEmail(address, { redirectTo });
             if (requestError) throw requestError;
             setEmail(address);
