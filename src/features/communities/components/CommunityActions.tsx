@@ -13,9 +13,9 @@ export const useCommunitySheets = () => {
   const close = () => setOpen(null);
 
   const buttons = (
-    <View className="flex-row gap-3">
+    <View className="gap-2.5">
       <TouchableOpacity
-        className="flex-1 flex-row items-center justify-center gap-2 py-3 rounded-xl bg-blue-600"
+        className="w-full flex-row items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-blue-600"
         onPress={() => setOpen('create')}
         activeOpacity={0.7}
       >
@@ -23,7 +23,7 @@ export const useCommunitySheets = () => {
         <Text className="text-white font-bold text-sm">Criar comunidade</Text>
       </TouchableOpacity>
       <TouchableOpacity
-        className="flex-1 flex-row items-center justify-center gap-2 py-3 rounded-xl bg-slate-800"
+        className="w-full flex-row items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-slate-800"
         onPress={() => setOpen('join')}
         activeOpacity={0.7}
       >
