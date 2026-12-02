@@ -43,7 +43,8 @@ export const ChillingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       const data = await AsyncStorage.getItem(NUDGES_STORAGE_KEY);
       if (data) {
-        setNudgeHistory(JSON.parse(data));
+        const history = JSON.parse(data) as ChillingNudgeLog[];
+        setNudgeHistory(history.filter((item, index) => history.findIndex((entry) => entry.id === item.id) === index));
       }
     } catch (e) {
       console.warn('Error loading nudges:', e);
@@ -117,10 +118,11 @@ export const ChillingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             incoming &&
             (incoming.receiver_id === activeProfile.id || incoming.receiver_id === 'ALL') &&
             incoming.sender_id !== activeProfile.id &&
+            !nudgeHistory.some((item) => item.id === incoming.id) &&
             isNudgeInScope(incoming, memberIdsRef.current)
           ) {
             setActiveIncomingNudge(incoming);
-            setNudgeHistory((prev) => [incoming, ...prev]);
+            setNudgeHistory((prev) => prev.some((item) => item.id === incoming.id) ? prev : [incoming, ...prev]);
             saveHistoryToStorage([incoming, ...nudgeHistory]);
           }
         })
