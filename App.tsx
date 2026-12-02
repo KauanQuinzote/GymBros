@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { View, TouchableOpacity, StatusBar, Platform } from 'react-native';
 import { Text } from './src/shared/components/ui';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { AuthProvider, useAuth, ProfileSelectScreen } from './src/features/auth';
+import { AuthProvider, useAuth, ProfileSelectScreen, PasswordRecoveryGate } from './src/features/auth';
 import { WorkoutProvider, useWorkout, ActiveWorkoutScreen, WorkoutsScreen } from './src/features/workout';
 import { CommunityProvider } from './src/features/communities';
 import { HomeScreen, DashboardScreen } from './src/features/dashboard';
@@ -108,7 +108,7 @@ export default function App() {
           <WorkoutProvider>
             <ChillingProvider>
               <NotificationPermissionGate />
-              <MainNavigation />
+              <PasswordRecoveryGate><MainNavigation /></PasswordRecoveryGate>
               {/* Fora da navegação: trocar de tela não pode perder a fila de celebrações. */}
               <AchievementCelebrationHost />
             </ChillingProvider>
