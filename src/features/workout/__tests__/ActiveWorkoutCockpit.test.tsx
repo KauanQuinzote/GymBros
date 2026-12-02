@@ -412,7 +412,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       await waitFor(() => {
         expect(result.current.lastHistoryText).toBe('Último treino: 82,5 kg × 8 reps');
       });
-      expect(result.current.weightKg).toBe('82.5');
+      expect(result.current.weightKg).toBe('82,5');
       expect(result.current.reps).toBe('8');
     });
 
@@ -454,7 +454,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
         result.current.stepWeight(2.5);
         result.current.stepRepsCount(-1);
       });
-      expect(result.current.weightKg).toBe('22.5');
+      expect(result.current.weightKg).toBe('22,5');
       expect(result.current.reps).toBe('9');
 
       unmount();
@@ -472,7 +472,7 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
         await pendingPromise;
       });
 
-      expect(result.current.weightKg).toBe('22.5');
+      expect(result.current.weightKg).toBe('22,5');
       expect(result.current.lastHistoryText).toBeNull();
     });
   });
@@ -749,9 +749,9 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       expect(screen.getByText('2/2 séries')).toBeTruthy();
       expect(container.querySelector('[style*="width: 100%"]')).toBeTruthy();
       expect(screen.queryByText('Nenhuma série registrada ainda neste exercício.')).toBeNull();
-      expect(screen.getByText('#1')).toBeTruthy();
+      expect(screen.getByText('1')).toBeTruthy();
       expect(screen.getByTestId('set-row-log-1').textContent).toContain('70 kg10');
-      expect(screen.getByText('#2')).toBeTruthy();
+      expect(screen.getByText('2')).toBeTruthy();
       expect(screen.getByTestId('set-row-log-2').textContent).toContain('80 kg8');
       // Sem treino anterior salvo, a coluna "Anterior" mostra traço.
       expect(screen.getByTestId('set-row-previous-log-1').textContent).toBe('—');
@@ -868,9 +868,9 @@ describe('[Cyclomatic Coverage] ActiveWorkoutCockpit', () => {
       );
 
       fireEvent.click(screen.getByLabelText('Diminuir carga'));
-      expect(onChangeWeight).toHaveBeenCalledWith('17.5');
+      expect(onChangeWeight).toHaveBeenCalledWith('17,5');
       fireEvent.click(screen.getByLabelText('Aumentar carga'));
-      expect(onChangeWeight).toHaveBeenCalledWith('22.5');
+      expect(onChangeWeight).toHaveBeenCalledWith('22,5');
 
       fireEvent.click(screen.getByLabelText('Diminuir repetições'));
       expect(onChangeReps).toHaveBeenCalledWith('9');

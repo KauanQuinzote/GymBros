@@ -74,7 +74,7 @@ describe('workoutFormatters (Slice 1A)', () => {
 
   describe('stepWeightKg', () => {
     it('increments weight and omits trailing .0 when whole number', () => {
-      expect(stepWeightKg('20', 2.5)).toBe('22.5');
+      expect(stepWeightKg('20', 2.5)).toBe('22,5');
       expect(stepWeightKg('22.5', 2.5)).toBe('25');
     });
 
@@ -85,7 +85,7 @@ describe('workoutFormatters (Slice 1A)', () => {
     });
 
     it('treats empty or invalid input as 0 before applying delta', () => {
-      expect(stepWeightKg('', 2.5)).toBe('2.5');
+      expect(stepWeightKg('', 2.5)).toBe('2,5');
       expect(stepWeightKg('', -2.5)).toBe('0');
       expect(stepWeightKg('abc', 5)).toBe('5');
     });
@@ -349,7 +349,7 @@ describe('[Cyclomatic Coverage] workoutFormatters', () => {
     it('treats empty, whitespace, and non-numeric strings as 0 before stepping', () => {
       expect(stepWeightKg('', 0)).toBe('0');
       expect(stepWeightKg('   ', 5)).toBe('5');
-      expect(stepWeightKg('NaN', 2.5)).toBe('2.5');
+      expect(stepWeightKg('NaN', 2.5)).toBe('2,5');
       expect(stepWeightKg('abc', -1)).toBe('0');
     });
 
@@ -357,12 +357,12 @@ describe('[Cyclomatic Coverage] workoutFormatters', () => {
       expect(stepWeightKg('-5', 2)).toBe('0');
       expect(stepWeightKg('0', -0.5)).toBe('0');
       expect(stepWeightKg('0', 0)).toBe('0');
-      expect(stepWeightKg('0', 0.25)).toBe('0.25');
+      expect(stepWeightKg('0', 0.25)).toBe('0,25');
     });
 
     it('rounds to two decimal places and omits trailing zeroes', () => {
-      expect(stepWeightKg('0.1', 0.2)).toBe('0.3');
-      expect(stepWeightKg('10.125', 0)).toBe('10.13');
+      expect(stepWeightKg('0.1', 0.2)).toBe('0,3');
+      expect(stepWeightKg('10.125', 0)).toBe('10,13');
       expect(stepWeightKg('19.5', 0.5)).toBe('20');
     });
   });

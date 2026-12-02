@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { formatWeight } from '../../../shared/utils/numberFormat';
 import { ExerciseDefinition, WorkoutSetLog } from '../../../shared/types';
-import { formatDuration, stepReps, stepWeightKg } from '../utils/workoutFormatters';
+import { formatDecimalInput, formatDuration, stepReps, stepWeightKg } from '../utils/workoutFormatters';
 
 export const useActiveWorkoutSession = (
   currentExercise: ExerciseDefinition | undefined,
@@ -30,15 +30,21 @@ export const useActiveWorkoutSession = (
     return () => clearInterval(timer);
   }, [startedAt]);
 
+  // Lido por ref: a função pode mudar de identidade a cada render do contexto (ex.: timer de
+  // descanso), e isso não pode recarregar o último treino por cima do que o bro está digitando.
+  const getLastExerciseLogRef = useRef(getLastExerciseLog);
+  getLastExerciseLogRef.current = getLastExerciseLog;
+
+  // Preenche carga e reps só quando o exercício muda.
   useEffect(() => {
     let isMounted = true;
     const fetchHistory = async () => {
       if (!currentExercise) return;
-      const lastLog = await getLastExerciseLog(currentExercise.name);
+      const lastLog = await getLastExerciseLogRef.current(currentExercise.name);
       if (!isMounted) return;
 
       if (lastLog) {
-        setWeightKg(String(lastLog.weight_kg));
+        setWeightKg(formatDecimalInput(lastLog.weight_kg));
         setReps(String(lastLog.reps));
         setLastHistoryText(`Último treino: ${formatWeight(lastLog.weight_kg)} kg × ${lastLog.reps} reps`);
       } else {
@@ -52,7 +58,7 @@ export const useActiveWorkoutSession = (
     return () => {
       isMounted = false;
     };
-  }, [activeExerciseIndex, currentExercise?.name, currentExercise?.defaultReps, getLastExerciseLog]);
+  }, [activeExerciseIndex, currentExercise?.name, currentExercise?.defaultReps]);
 
   const stepWeight = useCallback((delta: number) => {
     setWeightKg((prev) => stepWeightKg(prev, delta));
