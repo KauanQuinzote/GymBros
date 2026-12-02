@@ -43,8 +43,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigateToWorkout, onN
           />
           <CommunityEmptyState />
           <LeaderboardCard profiles={communityProfiles} activeProfile={activeProfile} onlineIds={onlineIds} />
+          <NeonBroPresenceWidget onNavigateToChilling={onNavigateToChilling} />
         </View>
-        <NeonBroPresenceWidget onNavigateToChilling={onNavigateToChilling} />
       </ScrollView>
     </View>
   );
