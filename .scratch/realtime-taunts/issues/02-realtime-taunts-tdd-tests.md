@@ -1,6 +1,6 @@
 # Ticket 02: Testes TDD de Provocações (Subagente Tester)
 
-- **Spec Relacionada**: [realtime-taunts-spec.md](file:///home/kauan/Documentos/MyBroth/documentation/realtime-taunts-spec.md)
+- **Spec Relacionada**: [realtime-taunts-spec.md](file:///home/kauan/Documentos/MyBroth/docs/specs/realtime-taunts-spec.md)
 - **Status**: Open
 - **Bloqueado por**: Ticket 01
 

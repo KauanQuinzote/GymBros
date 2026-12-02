@@ -1,6 +1,6 @@
 # Ticket 01: Alternancia e encerramento do preview do Soundboard
 
-- **Spec relacionada**: [soundboard-preview-spec.md](../../../documentation/soundboard-preview-spec.md)
+- **Spec relacionada**: [soundboard-preview-spec.md](../../../docs/specs/soundboard-preview-spec.md)
 - **Status**: Done
 - **Bloqueado por**: Nenhum
 - **Tipo**: `bug`

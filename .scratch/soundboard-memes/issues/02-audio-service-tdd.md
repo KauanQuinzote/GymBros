@@ -1,6 +1,6 @@
 # Ticket 02: AudioService com expo-av e Testes TDD (Subagente Tester)
 
-- **Spec Relacionada**: [soundboard-memes-spec.md](file:///home/kauan/Documentos/MyBroth/documentation/soundboard-memes-spec.md)
+- **Spec Relacionada**: [soundboard-memes-spec.md](file:///home/kauan/Documentos/MyBroth/docs/specs/soundboard-memes-spec.md)
 - **Status**: Open
 - **Bloqueado por**: Ticket 01
 

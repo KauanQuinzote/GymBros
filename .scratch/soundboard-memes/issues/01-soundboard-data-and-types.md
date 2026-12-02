@@ -1,6 +1,6 @@
 # Ticket 01: Tipos, Schema Supabase e Catálogo de Memes
 
-- **Spec Relacionada**: [soundboard-memes-spec.md](file:///home/kauan/Documentos/MyBroth/documentation/soundboard-memes-spec.md)
+- **Spec Relacionada**: [soundboard-memes-spec.md](file:///home/kauan/Documentos/MyBroth/docs/specs/soundboard-memes-spec.md)
 - **Status**: Open
 - **Bloqueado por**: Nenhum
 

@@ -1,7 +1,7 @@
 # 02 - Visualização única e limpeza
 
 ## Objetivo
-Entregar visualização única e limpeza para a issue #14, conforme a [especificação](../../../documentation/one-view-photos-spec.md).
+Entregar visualização única e limpeza para a issue #14, conforme a [especificação](../../../docs/specs/one-view-photos-spec.md).
 
 ## Dependências
 Ticket 01. Requer envio confirmado e aviso persistente.

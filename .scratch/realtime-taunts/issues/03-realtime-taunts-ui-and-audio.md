@@ -1,6 +1,6 @@
 # Ticket 03: Integração de Áudio e Modal de Provocação (NudgeModal)
 
-- **Spec Relacionada**: [realtime-taunts-spec.md](file:///home/kauan/Documentos/MyBroth/documentation/realtime-taunts-spec.md)
+- **Spec Relacionada**: [realtime-taunts-spec.md](file:///home/kauan/Documentos/MyBroth/docs/specs/realtime-taunts-spec.md)
 - **Status**: Open
 - **Bloqueado por**: Ticket 02
 

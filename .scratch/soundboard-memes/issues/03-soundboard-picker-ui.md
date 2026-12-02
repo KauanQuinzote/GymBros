@@ -1,6 +1,6 @@
 # Ticket 03: UI do Soundboard e Player de Áudio no NudgeModal
 
-- **Spec Relacionada**: [soundboard-memes-spec.md](file:///home/kauan/Documentos/MyBroth/documentation/soundboard-memes-spec.md)
+- **Spec Relacionada**: [soundboard-memes-spec.md](file:///home/kauan/Documentos/MyBroth/docs/specs/soundboard-memes-spec.md)
 - **Status**: Open
 - **Bloqueado por**: Ticket 02
 

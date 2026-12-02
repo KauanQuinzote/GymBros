@@ -1,7 +1,7 @@
 # 01 - Envio individual e aviso no app
 
 ## Objetivo
-Entregar envio individual e aviso no app para a issue #14, conforme a [especificação](../../../documentation/one-view-photos-spec.md).
+Entregar envio individual e aviso no app para a issue #14, conforme a [especificação](../../../docs/specs/one-view-photos-spec.md).
 
 ## Dependências
 Nenhuma. É a primeira entrega da feature.

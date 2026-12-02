@@ -1,6 +1,6 @@
 # Ticket 03: Redesign do Cockpit ActiveWorkoutScreen
 
-- **Spec Relacionada**: [workout-unification-spec.md](file:///home/kauan/Documentos/MyBroth/documentation/workout-unification-spec.md)
+- **Spec Relacionada**: [workout-unification-spec.md](file:///home/kauan/Documentos/MyBroth/docs/specs/workout-unification-spec.md)
 - **Status**: Done
 - **Bloqueado por**: Ticket 01
 

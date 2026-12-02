@@ -5,7 +5,7 @@ import { SessionWithLogs } from './analytics';
 /**
  * Comparação da Evolução com o grupo e com o app (ADR 007). Funções puras.
  * As definições espelham a RPC `get_comparison_stats`; mudou aqui, muda lá
- * (documentation/evolution-comparison-spec.md).
+ * (docs/specs/evolution-comparison-spec.md).
  */
 
 export const COMPARISON_WINDOW_DAYS = 28;

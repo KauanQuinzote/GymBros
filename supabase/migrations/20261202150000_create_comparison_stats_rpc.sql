@@ -1,7 +1,7 @@
 -- Comparação da Evolução com o grupo e com o app (ADR 007).
 -- Só agregados saem daqui: número de pessoas e decis 10%..90% por métrica.
 -- As definições espelham src/features/workout/domain/comparison.ts
--- (documentation/evolution-comparison-spec.md). Mudou lá, muda aqui.
+-- (docs/specs/evolution-comparison-spec.md). Mudou lá, muda aqui.
 BEGIN;
 
 -- Métricas de cada perfil ativo (1+ treino concluído nos últimos 28 dias).

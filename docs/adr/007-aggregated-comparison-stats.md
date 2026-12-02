@@ -18,7 +18,7 @@ A Evolução vai comparar o usuário com o seu grupo e com todos os usuários. D
 - Os decis 0% e 100% (mínimo e máximo) não são enviados, porque cada um é o valor exato de uma pessoa.
 
 ### 3. Mesma definição nos dois lados
-- As métricas estão definidas uma vez na spec (`documentation/evolution-comparison-spec.md`) e implementadas duas vezes: SQL na RPC e TypeScript no domínio. Os testes do domínio usam os mesmos casos de borda da spec.
+- As métricas estão definidas uma vez na spec (`docs/specs/evolution-comparison-spec.md`) e implementadas duas vezes: SQL na RPC e TypeScript no domínio. Os testes do domínio usam os mesmos casos de borda da spec.
 
 ## Consequências
 - Positivas: nenhuma linha de treino de quem está fora do grupo sai do banco; a comparação funciona com o valor local mesmo offline.

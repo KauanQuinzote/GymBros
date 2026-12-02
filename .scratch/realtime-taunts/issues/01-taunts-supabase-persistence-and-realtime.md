@@ -1,6 +1,6 @@
 # Ticket 01: Persistência Supabase e Canal Realtime para Provocações
 
-- **Spec Relacionada**: [realtime-taunts-spec.md](file:///home/kauan/Documentos/MyBroth/documentation/realtime-taunts-spec.md)
+- **Spec Relacionada**: [realtime-taunts-spec.md](file:///home/kauan/Documentos/MyBroth/docs/specs/realtime-taunts-spec.md)
 - **Status**: Open
 - **Bloqueado por**: Nenhum
 

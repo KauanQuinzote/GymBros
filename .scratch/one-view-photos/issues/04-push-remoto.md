@@ -1,7 +1,7 @@
 # 04 - Push remoto e navegação
 
 ## Objetivo
-Entregar push remoto e navegação para a issue #14, conforme a [especificação](../../../documentation/one-view-photos-spec.md).
+Entregar push remoto e navegação para a issue #14, conforme a [especificação](../../../docs/specs/one-view-photos-spec.md).
 
 ## Dependências
 Tickets 01 e 02 para o fluxo individual. Ticket 03 para validar o disparo em comunidade.

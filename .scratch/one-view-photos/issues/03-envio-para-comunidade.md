@@ -1,7 +1,7 @@
 # 03 - Envio para comunidade
 
 ## Objetivo
-Entregar envio para comunidade para a issue #14, conforme a [especificação](../../../documentation/one-view-photos-spec.md).
+Entregar envio para comunidade para a issue #14, conforme a [especificação](../../../docs/specs/one-view-photos-spec.md).
 
 ## Dependências
 Tickets 01 e 02. Requer entregas individuais e consumo por entrega.

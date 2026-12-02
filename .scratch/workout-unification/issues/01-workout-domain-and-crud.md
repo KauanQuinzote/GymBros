@@ -1,6 +1,6 @@
 # Ticket 01: Utilitários de Domínio & CRUD Completo no WorkoutContext
 
-- **Spec Relacionada**: [workout-unification-spec.md](file:///home/kauan/Documentos/MyBroth/documentation/workout-unification-spec.md)
+- **Spec Relacionada**: [workout-unification-spec.md](file:///home/kauan/Documentos/MyBroth/docs/specs/workout-unification-spec.md)
 - **Status**: Done
 - **Bloqueado por**: Nenhum
 

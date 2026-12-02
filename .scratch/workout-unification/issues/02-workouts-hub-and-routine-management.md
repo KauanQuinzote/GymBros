@@ -1,6 +1,6 @@
 # Ticket 02: Hub Unificado WorkoutsScreen & Gestão de Fichas
 
-- **Spec Relacionada**: [workout-unification-spec.md](file:///home/kauan/Documentos/MyBroth/documentation/workout-unification-spec.md)
+- **Spec Relacionada**: [workout-unification-spec.md](file:///home/kauan/Documentos/MyBroth/docs/specs/workout-unification-spec.md)
 - **Status**: Done
 - **Bloqueado por**: Ticket 01
 

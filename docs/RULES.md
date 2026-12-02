@@ -24,7 +24,7 @@ Todo o desenvolvimento de novas funcionalidades, refatorações ou correções c
 1. **Entrevista e Alinhamento (`/grill-with-docs` / `/grill-me`)**:
    - Resolução de ambiguidades e tomada de decisões via ferramenta interativa `ask_question` (múltipla escolha com campo texto livre "Outro").
 2. **Especificação Técnica (`/to-spec`)**:
-   - Criação da especificação detalhada em `documentation/<feature>-spec.md`.
+   - Criação da especificação detalhada em `docs/specs/<feature>-spec.md`.
 3. **Decomposição em Tickets Tracer-Bullet (`/to-tickets`)**:
    - Criação dos tickets individuais com dependências explicitadas sob `.scratch/<feature>/issues/01-<slug>.md`.
 4. **Implementação Test-Driven (`/implement` + `/tdd`)**:

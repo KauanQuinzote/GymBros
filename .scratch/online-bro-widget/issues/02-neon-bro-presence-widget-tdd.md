@@ -1,6 +1,6 @@
 # Ticket 02: Testes TDD do NeonBroPresenceWidget (Subagente Tester)
 
-- **Spec Relacionada**: [online-bro-widget-spec.md](file:///home/kauan/Documentos/MyBroth/documentation/online-bro-widget-spec.md)
+- **Spec Relacionada**: [online-bro-widget-spec.md](file:///home/kauan/Documentos/MyBroth/docs/specs/online-bro-widget-spec.md)
 - **Status**: Open
 - **Bloqueado por**: Ticket 01
 
