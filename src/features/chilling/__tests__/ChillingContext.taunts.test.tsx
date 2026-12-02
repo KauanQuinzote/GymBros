@@ -64,6 +64,7 @@ describe('ChillingContext - Real-Time & Offline Taunts (Subagent Tester TDD)', (
       addBroPoints: jest.fn(),
       incrementStreak: jest.fn(),
       loadProfiles: jest.fn(),
+      refreshProfiles: jest.fn().mockResolvedValue(undefined),
       trackPresenceStatus: jest.fn(),
       authUserId: null,
       signInWithEmail: jest.fn().mockResolvedValue(undefined),

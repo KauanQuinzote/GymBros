@@ -14,6 +14,12 @@ interface CardioSessionSectionProps {
 /** Bloco de cardio do treino ativo: lista o que foi registrado e abre o registro por modalidade. */
 export const CardioSessionSection: React.FC<CardioSessionSectionProps> = ({ cardioLogs, onLogCardio }) => {
   const [modalOpen, setModalOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const handleSave: CardioSessionSectionProps['onLogCardio'] = async (modality, values) => {
+    const ok = await onLogCardio(modality, values);
+    setSaved(ok);
+    return ok;
+  };
   const summary = CardioService.summarize(cardioLogs);
 
   return (
@@ -29,12 +35,16 @@ export const CardioSessionSection: React.FC<CardioSessionSectionProps> = ({ card
           accessibilityRole="button"
           accessibilityLabel="Registrar cardio"
           className="flex-row items-center gap-1 bg-slate-800 hover:bg-slate-700 min-h-[44px] px-3 rounded-xl"
-          onPress={() => setModalOpen(true)}
+          onPress={() => { setSaved(false); setModalOpen(true); }}
         >
           <Plus className="text-emerald-400" size={16} />
           <Text className="text-emerald-400 font-bold text-xs">Cardio</Text>
         </TouchableOpacity>
       </View>
+
+      {saved && (
+        <Text accessibilityLiveRegion="polite" className="text-emerald-400 text-xs font-semibold">Cardio salvo. +10 pts</Text>
+      )}
 
       {cardioLogs.map((entry) => (
         <Text key={entry.id} className="text-slate-300 text-xs bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 tabular-nums">
@@ -43,7 +53,7 @@ export const CardioSessionSection: React.FC<CardioSessionSectionProps> = ({ card
       ))}
 
       {modalOpen && (
-        <CardioLogModal visible onSave={onLogCardio} onClose={() => setModalOpen(false)} />
+        <CardioLogModal visible onSave={handleSave} onClose={() => setModalOpen(false)} />
       )}
     </View>
   );

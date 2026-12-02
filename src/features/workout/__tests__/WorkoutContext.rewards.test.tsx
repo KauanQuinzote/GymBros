@@ -95,6 +95,7 @@ describe('WorkoutContext - pontuaÃ§Ã£o do treino', () => {
       addBroPoints,
       incrementStreak,
       loadProfiles: jest.fn().mockResolvedValue(undefined),
+      refreshProfiles: jest.fn().mockResolvedValue(undefined),
       trackPresenceStatus: jest.fn().mockResolvedValue(undefined),
       setPresenceScope: jest.fn(),
       isLoading: false,

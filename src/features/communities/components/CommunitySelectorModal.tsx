@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, ScrollView } from 'react-native';
 import { useCommunity } from '../context/CommunityContext';
 import { CommunitySheetShell } from './CommunitySheetShell';
@@ -17,7 +17,11 @@ export const CommunitySelectorModal: React.FC<CommunitySelectorModalProps> = ({
   visible,
   onClose,
 }) => {
-  const { activeCommunity } = useCommunity();
+  const { activeCommunity, refreshMembers } = useCommunity();
+  // Alguém pode ter entrado desde a última carga.
+  useEffect(() => {
+    if (visible) void refreshMembers();
+  }, [visible, refreshMembers]);
   const { buttons, sheets } = useCommunitySheets();
 
   return (

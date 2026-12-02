@@ -1,6 +1,7 @@
 
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -23,6 +24,7 @@ import {
 } from '../services/pendingProfileStats';
 import { toLocalDateString } from '../../../shared/utils/localDate';
 import { computeNextStreak } from '../domain/computeNextStreak';
+import { mergeRefreshedProfiles, toBroProfile } from '../domain/mergeRefreshedProfiles';
 
 export type PartnerPresenceStatus = 'ONLINE' | 'TRAINING' | 'OFFLINE';
 
@@ -65,6 +67,8 @@ interface AuthContextType {
   incrementStreak: (workoutDate?: Date) => Promise<void>;
 
   loadProfiles: () => Promise<void>;
+  /** Atualiza a lista de bros sem mexer na sessão: usado quando os membros da comunidade mudam. */
+  refreshProfiles: () => Promise<void>;
 
   trackPresenceStatus: (
     status: PartnerPresenceStatus,
@@ -150,6 +154,8 @@ export const AuthProvider: React.FC<{
   const [onlineBros, setOnlineBros] = useState<BroPresenceState[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const authUserIdRef = useRef<string | null>(null);
+  authUserIdRef.current = authUserId;
 
   const [presenceScope, setPresenceScope] =
     useState<string | null>(null);
@@ -219,29 +225,7 @@ export const AuthProvider: React.FC<{
 
       if (error) throw error;
 
-      const loadedProfiles: BroProfile[] = (data ?? []).map(
-        (item: any) => ({
-          id: String(item.id),
-          name: item.name || 'Bro',
-          initials:
-            item.initials ||
-            (item.name
-              ? item.name
-                  .split(' ')
-                  .filter(Boolean)
-                  .map((part: string) => part[0])
-                  .slice(0, 2)
-                  .join('')
-                  .toUpperCase()
-              : 'BR'),
-          avatar_color: item.avatar_color || '#0A84FF',
-          email: item.email || undefined,
-          bro_points: Number(item.bro_points) || 0,
-          streak: Number(item.streak) || 0,
-          last_workout_date:
-            item.last_workout_date || undefined,
-        })
-      );
+      const loadedProfiles: BroProfile[] = (data ?? []).map(toBroProfile);
 
       // Antes de sobrescrever o cache: mantem e reenvia o que ficou offline (issue #42)
       const { merged, toResend } = await applyPendingStats(loadedProfiles);
@@ -276,6 +260,25 @@ export const AuthProvider: React.FC<{
       setIsLoading(false);
     }
   };
+
+  // Diferente de loadProfiles: uma falha aqui mantém a lista atual e não derruba o login.
+  const refreshProfiles = useCallback(async (): Promise<void> => {
+    if (!authUserId || !supabase || !isSupabaseConfigured) return;
+    try {
+      const { data, error } = await supabase.from('profiles').select('*');
+      if (error) throw error;
+      if (authUserIdRef.current !== authUserId) return;
+      const rows: any[] = data ?? [];
+      const ownId = rows.find((item) => item.auth_user_id === authUserId)?.id;
+      if (!ownId) return;
+      const merged = mergeRefreshedProfiles(profilesRef.current, rows.map(toBroProfile), String(ownId));
+      profilesRef.current = merged;
+      setProfiles(merged);
+      await LocalStorageService.saveProfiles(merged);
+    } catch (err) {
+      console.warn('Erro ao atualizar os perfis dos bros:', err);
+    }
+  }, [authUserId]);
 
   // Atualiza os dados quando a sessão muda.
   useEffect(() => {
@@ -689,6 +692,7 @@ const signInWithEmail = async (
         addBroPoints,
         incrementStreak,
         loadProfiles,
+        refreshProfiles,
         trackPresenceStatus,
         setPresenceScope,
         isLoading,

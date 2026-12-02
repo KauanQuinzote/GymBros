@@ -73,22 +73,16 @@ export class SupabaseCommunityRepository implements CommunityRepository {
   async listForUser(_userId: string): Promise<Community[]> {
     // O RLS identifica o usuário pela sessão Auth.
     // Não filtramos por um ID fornecido pelo cliente.
-    const { data, error } = await this.client
-      .from('community_members')
-      .select('communities(*)');
+    // Consulta `communities`, não `community_members`: o RLS deixa ler todos os membros das
+    // minhas comunidades, e cada comunidade viria repetida uma vez por membro.
+    const { data, error } = await this.client.from('communities').select('*');
 
     if (error) {
       throw unknownError(error.message);
     }
 
-    const rows = (data ?? []) as unknown as {
-      communities: CommunityRow | null;
-    }[];
-
-    return rows
-      .flatMap(({ communities }) =>
-        communities ? [toCommunity(communities)] : []
-      )
+    return ((data ?? []) as CommunityRow[])
+      .map(toCommunity)
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 

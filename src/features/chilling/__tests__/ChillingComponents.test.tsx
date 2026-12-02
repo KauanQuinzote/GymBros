@@ -69,6 +69,7 @@ describe('Chilling Components Unit Tests', () => {
       addBroPoints: jest.fn(),
       incrementStreak: jest.fn(),
       loadProfiles: jest.fn(),
+      refreshProfiles: jest.fn().mockResolvedValue(undefined),
       trackPresenceStatus: jest.fn(),
       authUserId: null,
       signInWithEmail: jest.fn().mockResolvedValue(undefined),

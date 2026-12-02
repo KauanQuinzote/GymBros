@@ -43,6 +43,8 @@ const buildContext = (overrides: Partial<CommunityContextType> = {}): CommunityC
   joinCommunity: jest.fn(),
   leaveCommunity: jest.fn(),
   refresh: jest.fn(),
+  membersError: false,
+  refreshMembers: jest.fn(),
   ...overrides,
 });
 
@@ -182,6 +184,17 @@ describe('Community Components', () => {
   });
 
   describe('CommunityMembersList', () => {
+    it.each([
+      [{ isScopeReady: true }, 'Esta comunidade ainda não tem membros.'],
+      [{ isScopeReady: false }, 'Carregando membros...'],
+      [{ membersError: true }, 'Não foi possível carregar os membros.'],
+    ])('should explain an empty list (%j)', (overrides, message) => {
+      mockedUseCommunity.mockReturnValue(buildContext(overrides));
+      mockedUseAuth.mockReturnValue({ profiles: [] } as unknown as ReturnType<typeof useAuth>);
+      render(<CommunityMembersList />);
+      expect(screen.getByText(message)).toBeTruthy();
+    });
+
     it('should mark only admins', () => {
       const joined_at = community.created_at;
       mockedUseCommunity.mockReturnValue(

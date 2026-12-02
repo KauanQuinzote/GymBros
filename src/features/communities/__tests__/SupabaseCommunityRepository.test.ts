@@ -224,16 +224,18 @@ describe('SupabaseCommunityRepository', () => {
     it('lists communities without trusting the supplied user ID', async () => {
       queryResponse = {
         data: [
-          { communities: secondCommunity },
-          { communities: community },
+          secondCommunity,
+          community,
         ],
         error: null,
       };
 
       const result = await repository.listForUser('attacker-profile');
 
-      expect(mockFrom).toHaveBeenCalledWith('community_members');
-      expect(mockQuery.select).toHaveBeenCalledWith('communities(*)');
+      // Uma linha por comunidade; community_members traria uma por membro (duplicava na tela)
+      expect(mockFrom).toHaveBeenCalledWith('communities');
+      expect(mockFrom).not.toHaveBeenCalledWith('community_members');
+      expect(mockQuery.select).toHaveBeenCalledWith('*');
 
       expect(mockQuery.eq).not.toHaveBeenCalled();
 
@@ -250,21 +252,6 @@ describe('SupabaseCommunityRepository', () => {
       };
 
       expect(await repository.listForUser('profile-1')).toEqual([]);
-    });
-
-    it('ignores null community relationships', async () => {
-      queryResponse = {
-        data: [
-          { communities: null },
-          { communities: community },
-        ],
-        error: null,
-      };
-
-      const result = await repository.listForUser('profile-1');
-
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('community-1');
     });
 
     it('throws when listing communities fails', async () => {
